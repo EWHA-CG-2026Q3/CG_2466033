@@ -60,7 +60,7 @@ Material:
     - _QueueControl: 0
     - _QueueOffset: 0
     - _Transparency: 0.965
-    - _WaveSpeed: 5
+    - _WaveSpeed: 1
     - _WaveWidth: 0.1
     m_Colors:
     - _FlowDirection: {r: 0, g: 0.2, b: 0, a: 0}
