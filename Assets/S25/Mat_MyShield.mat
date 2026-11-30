@@ -56,7 +56,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _ImpactTime: 0
-    - _Opacity: 0
+    - _Opacity: 1
     - _QueueControl: 0
     - _QueueOffset: 0
     - _Transparency: 0.965
