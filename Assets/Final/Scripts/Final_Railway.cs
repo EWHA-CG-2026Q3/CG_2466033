@@ -195,6 +195,7 @@ public class Final_Railway : MonoBehaviour
         while (old != null)
         {
             old.gameObject.SetActive(false);
+            old.SetParent(null, false);
             if (Application.isPlaying) Destroy(old.gameObject); else DestroyImmediate(old.gameObject);
             old = transform.Find("GeneratedRailway");
         }
