@@ -1,0 +1,83 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_Final_Terrain
+  m_Shader: {fileID: 4800000, guid: d9e4b6539311341949a42193ed1a246b, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _DirtMap:
+        m_Texture: {fileID: 2800000, guid: 0ce9eba7406b14a9aa67d7a12d76017c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DirtNormal:
+        m_Texture: {fileID: 2800000, guid: 11e7c4eee159b43d6ba91279d9c01fc6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassMap:
+        m_Texture: {fileID: 2800000, guid: 54f9acb9db2904c17b8b138d0af26f9c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrassNormal:
+        m_Texture: {fileID: 2800000, guid: faf5915e28e8044beb92a83f3d902048, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MossMap:
+        m_Texture: {fileID: 2800000, guid: 48ed504b0251748c3bd654211448069e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MossNormal:
+        m_Texture: {fileID: 2800000, guid: 5c5fa05e71b834c078c823778173f0bb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockAO:
+        m_Texture: {fileID: 2800000, guid: 0a13eec990e5549dda5607d6cca2065c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockMap:
+        m_Texture: {fileID: 2800000, guid: 3927e30b9ff60484dbf9526bcc31e74b, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _RockNormal:
+        m_Texture: {fileID: 2800000, guid: 6d118ebfe0ab54744b224ff6cfff205e, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AmbientScale: 1
+    - _DirtTiling: 2.5
+    - _DryShininess: 8
+    - _GrassTiling: 3
+    - _MossAmount: 0.22
+    - _MossTiling: 3
+    - _NormalStrength: 1
+    - _RockSlope: 0.82
+    - _RockSlopeSoft: 0.12
+    - _RockTiling: 4
+    - _WetDarken: 0.45
+    - _WetShininess: 120
+    m_Colors:
+    - _GrassTint: {r: 0.72, g: 0.88, b: 0.55, a: 1}
+    - _LightTint: {r: 1.05, g: 1, b: 0.9, a: 1}
+    - _RockTint: {r: 1, g: 1, b: 1, a: 1}
+    - _ShadowColor: {r: 0.41999996, g: 0.54999995, b: 0.62, a: 1}
+    - _SpecColor: {r: 0.9, g: 0.95, b: 1, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

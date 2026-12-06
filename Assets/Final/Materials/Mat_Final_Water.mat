@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_Final_Water
+  m_Shader: {fileID: 4800000, guid: 938f0a55e85be450192bd4d31358e11d, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _NormalMap:
+        m_Texture: {fileID: 2800000, guid: 63fed7c1446ca4acbaa99f8ee7f7b0b6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _Absorption: 1.4
+    - _F0: 0.03
+    - _FlowSpeed: 0.35
+    - _FoamTiling: 1.6
+    - _NormalStrength: 0.6
+    - _NormalTiling: 3
+    - _ReflectionStrength: 1
+    - _Refraction: 0.04
+    - _Shininess: 700
+    - _ShoreFoamDepth: 0.25
+    - _Smoothness: 0.92
+    m_Colors:
+    - _DeepColor: {r: 0.03, g: 0.15999997, b: 0.15999997, a: 1}
+    - _FoamColor: {r: 0.9, g: 0.95, b: 0.95, a: 1}
+    - _ShallowColor: {r: 0.34999996, g: 0.54999995, b: 0.45, a: 1}
+    - _SpecColor: {r: 1, g: 0.96999997, b: 0.9, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
