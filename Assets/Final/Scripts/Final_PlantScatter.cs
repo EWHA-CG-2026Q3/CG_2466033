@@ -34,6 +34,7 @@ public class Final_PlantScatter : MonoBehaviour
     public float pavilionHalfWidth = 3.4f;
     public Transform railway;
     public float railwayHalfWidth = 2.4f;
+    public Final_JungleProps props;
     public Transform[] exclusionCenters;
     public float[] exclusionRadii;
 
@@ -201,6 +202,19 @@ public class Final_PlantScatter : MonoBehaviour
                 float centerX = rail.curveAmount * u * u * (3f - 2f * u);
                 if (Mathf.Abs(p.x - centerX) < railwayHalfWidth + clear) return true;
             }
+        }
+
+        if (props != null)
+        {
+            if (props.monkeys != null)
+                foreach (var m in props.monkeys)
+                    if ((new Vector2(x - m.position.x, z - m.position.z)).sqrMagnitude < (0.9f + clear * 0.5f) * (0.9f + clear * 0.5f)) return true;
+            if (props.piles != null)
+                foreach (var pl in props.piles)
+                {
+                    float rr = pl.radius + 0.8f + clear * 0.5f;
+                    if ((new Vector2(x - pl.position.x, z - pl.position.z)).sqrMagnitude < rr * rr) return true;
+                }
         }
 
         if (exclusionCenters != null && exclusionRadii != null)

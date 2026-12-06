@@ -119,7 +119,7 @@ Shader "Final/Fur"
                 }
                 else
                 {
-                    spec = 0.35 * pow(saturate(dot(N, H)), _SkinGloss) * saturate(ndl) * float3(1, 0.95, 0.9);
+                    spec = 0.12 * pow(saturate(dot(N, H)), _SkinGloss) * saturate(ndl) * float3(1, 0.95, 0.9);
                 }
 
                 float rim = pow(1.0 - saturate(dot(N, V)), _RimPower);
