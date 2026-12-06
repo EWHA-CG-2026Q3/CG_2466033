@@ -1,11 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 식물 메시 후처리
-// 중간 장면의 잎은 앞면 삼각형과 뒤집은 삼각형이 같은 정점을 같이 써서
-// RecalculateNormals()에서 두 방향의 normal이 서로 상쇄되었음(조명이 평평하고 얼룩져 보인 원인).
-// → 뒤집힌 중복 삼각형을 지우고 normal을 다시 계산, 양면은 셰이더(Cull Off)가 그림
-// → UV가 없는 잎에는 잎자루→잎끝(u), 가장자리→가장자리(v) 좌표를 자동으로 만들어 셰이더의 잎맥/갈변 계산에 씀
 public static class Final_PlantMeshUtil
 {
     public static void Finish(Mesh mesh)
@@ -47,7 +42,6 @@ public static class Final_PlantMeshUtil
         Vector3 origin = v[0];
         if (count >= 3) origin = (v[0] + v[1] + v[2]) / 3f;
 
-        // 잎끝: 잎자루에서 가장 먼 정점
         Vector3 far = origin;
         float best = -1f;
         for (int i = 0; i < count; i++)

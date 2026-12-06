@@ -4,7 +4,6 @@ using System.Collections.Generic;
 [ExecuteAlways]
 public class Final_JungleProps : MonoBehaviour
 {
-    // 생성물은 장면 파일에 저장하지 않고 켜질 때마다 다시 만듦
     void OnEnable() { BuildProps(); }
 
     public Material cartMaterial;

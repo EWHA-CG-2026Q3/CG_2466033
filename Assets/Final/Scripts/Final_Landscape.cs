@@ -1,12 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 기말 장면의 지형: 정글 바닥 + 북쪽 절벽(폭포·동굴·철길 터널) + 폭포 웅덩이에서 흘러나가는 강
-// 모든 형태를 코드로 계산함
-//  - Height(x, z): 잔물결 + 바깥 언덕 + 절벽 위 고원 + 강/웅덩이/고원 개울 파기 + 철길·정자 평탄화
-//  - 절벽 면: 절벽선을 따라 세운 격자를 바위 노이즈(층리·능선·아래 너덜)로 밀어냄, 동굴/터널 자리는 구멍
-//  - 동굴·터널 안쪽: 아치 단면 튜브(안쪽 면), 정점 알파로 깊을수록 어둡게(셰이더에서 앰비언트에 곱함)
-//  - 물: 지면보다 수면이 높은 칸만 모아 강+웅덩이+개울을 한 메시로, UV2에 흐름 방향을 넣어 셰이더가 흐르게 함
 [ExecuteAlways]
 public class Final_Landscape : MonoBehaviour
 {
@@ -70,7 +64,6 @@ public class Final_Landscape : MonoBehaviour
         Build();
     }
 
-    // ── 노이즈 ───────────────────────────────────────────
     static float Fbm(float x, float z, int oct = 4)
     {
         float sum = 0f, amp = 0.5f, f = 1f;
@@ -96,7 +89,6 @@ public class Final_Landscape : MonoBehaviour
 
     static float S01(float t) { t = Mathf.Clamp01(t); return t * t * (3f - 2f * t); }
 
-    // 절벽선: x에 따라 앞뒤로 굽이침
     public float CliffZ(float x)
     {
         return 20.5f + 1.8f * Mathf.Sin(x * 0.11f + 0.5f) + 0.8f * Mathf.Sin(x * 0.31f);
@@ -107,7 +99,6 @@ public class Final_Landscape : MonoBehaviour
         return 1f - S01((x - (cliffMaxX - 6f)) / 12f);
     }
 
-    // ── 강 중심선 (Catmull-Rom) ─────────────────────────
     void BuildPolylines()
     {
         riverPoly.Clear();
@@ -127,7 +118,6 @@ public class Final_Landscape : MonoBehaviour
         }
         riverPoly.Add(riverPoints[riverPoints.Length - 1]);
 
-        // 고원 위 개울: 폭포 입구에서 북쪽으로 구불구불
         streamPoly.Clear();
         float lipZ = CliffZ(caveX);
         for (int i = 0; i <= 90; i++)
@@ -138,7 +128,6 @@ public class Final_Landscape : MonoBehaviour
         }
     }
 
-    // 폴리라인까지의 거리와 그 지점의 진행 비율(0~1), 흐름 방향
     static float Closest(List<Vector2> poly, Vector2 p, out float along, out Vector2 dir)
     {
         float best = float.MaxValue; along = 0f; dir = Vector2.right;
@@ -157,7 +146,6 @@ public class Final_Landscape : MonoBehaviour
         return Mathf.Sqrt(best);
     }
 
-    // 빠른 버전: 미리 계산한 누적 길이 사용
     float[] riverLens, streamLens;
     float riverTotal, streamTotal;
     void CacheLengths()
@@ -177,7 +165,6 @@ public class Final_Landscape : MonoBehaviour
         for (int i = 0; i < poly.Count - 1; i++)
         {
             Vector2 a = poly[i], b = poly[i + 1];
-            // 대충 거리로 먼저 거름
             if (Mathf.Abs(a.x - p.x) > 12f && Mathf.Abs(b.x - p.x) > 12f) continue;
             if (Mathf.Abs(a.y - p.y) > 12f && Mathf.Abs(b.y - p.y) > 12f) continue;
             Vector2 ab = b - a;
@@ -192,7 +179,6 @@ public class Final_Landscape : MonoBehaviour
     public float RiverLevel(float along) { return Mathf.Lerp(poolLevel - 0.05f, riverEndLevel, along); }
     float StreamLevel() { return cliffHeight - 0.45f; }
 
-    // 철길 중심 x (월드)
     bool RailCenter(float z, out float cx)
     {
         cx = 0f;
@@ -209,7 +195,6 @@ public class Final_Landscape : MonoBehaviour
         return true;
     }
 
-    // ── 높이 함수 ───────────────────────────────────────
     public float Height(float x, float z) { Color c; return Height(x, z, out c); }
 
     public float Height(float x, float z, out Color vc)
@@ -217,11 +202,9 @@ public class Final_Landscape : MonoBehaviour
         vc = new Color(0f, 0f, 0f, 1f);
         float h = (Fbm(x * 0.05f, z * 0.05f) - 0.5f) * 0.7f + (Fbm(x * 0.25f, z * 0.25f, 2) - 0.5f) * 0.12f;
 
-        // 바깥 언덕
         float r = Mathf.Max(Mathf.Abs(x), Mathf.Abs(z * 0.9f));
         h += S01((r - hillStart) / 26f) * (4f + 7f * Fbm(x * 0.03f + 7f, z * 0.03f));
 
-        // 철길·정자 주변 평탄화 (흙길)
         float flat = 0f;
         float cx;
         if (RailCenter(z, out cx))
@@ -238,14 +221,12 @@ public class Final_Landscape : MonoBehaviour
             float d = Mathf.Max(dx, dz);
             flat = Mathf.Max(flat, 1f - S01(d / 3f));
             vc.r = Mathf.Max(vc.r, (1f - S01((d + 0.8f) / 1.5f)) * 0.75f);
-            // 정자 입구에서 철길로 가는 오솔길
             float pz = z - (pp.z - 0.5f);
             if (x > pp.x && x < pp.x + 11f)
                 vc.r = Mathf.Max(vc.r, (1f - S01((Mathf.Abs(pz + Mathf.Sin(x * 0.6f) * 0.4f) - 0.5f) / 0.8f)) * 0.7f);
         }
         h = Mathf.Lerp(h, -0.08f, flat);
 
-        // 고원(절벽 위)
         float zc = CliffZ(x);
         float ext = CliffExtent(x) * S01((x - cliffMinX + 25f) / 10f + 1f);
         float face = S01((z - (zc - 0.6f)) / 2.4f) * ext;
@@ -255,7 +236,6 @@ public class Final_Landscape : MonoBehaviour
         Vector2 p = new Vector2(x, z);
         float along; Vector2 dir;
 
-        // 고원 위 개울
         if (z > zc - 1f && streamPoly.Count > 0)
         {
             float ds = ClosestFast(streamPoly, streamLens, streamTotal, p, out along, out dir);
@@ -265,7 +245,6 @@ public class Final_Landscape : MonoBehaviour
             vc.g = Mathf.Max(vc.g, 1f - S01((ds - streamWidth * 0.5f) / 1.5f));
         }
 
-        // 폭포 웅덩이
         float dp = Vector2.Distance(p, poolCenter);
         {
             float target = poolLevel - 1.5f * (1f - S01(dp / poolRadius)) + 0.1f + Mathf.Max(0f, dp - poolRadius) * 0.45f;
@@ -274,7 +253,6 @@ public class Final_Landscape : MonoBehaviour
             vc.b = Mathf.Max(vc.b, (1f - S01((dp - poolRadius - 1f) / 5f)) * 0.8f);
         }
 
-        // 강
         if (riverPoly.Count > 0)
         {
             float d = ClosestFast(riverPoly, riverLens, riverTotal, p, out along, out dir);
@@ -286,14 +264,12 @@ public class Final_Landscape : MonoBehaviour
             vc.r = Mathf.Max(vc.r, (1f - S01((d - half - 0.3f) / 1.2f)) * 0.6f);
         }
 
-        // 절벽 아래쪽은 젖은 이끼
         float dc = zc - z;
         if (dc > -1f && dc < 6f) vc.b = Mathf.Max(vc.b, (1f - S01(dc / 6f)) * 0.5f * ext);
 
         return h;
     }
 
-    // ── 생성 ─────────────────────────────────────────────
     [ContextMenu("Build Landscape")]
     public void Build()
     {
@@ -358,7 +334,6 @@ public class Final_Landscape : MonoBehaviour
         return m;
     }
 
-    // 절벽 면에서 바깥으로 밀어내는 양
     float CliffPush(float x, float y)
     {
         float strata = 0.22f * Mathf.Sin(y * 1.3f + Fbm(x * 0.08f, y * 0.05f) * 9f) * Fbm(x * 0.05f, y * 0.2f + 3f) * 1.6f;
@@ -373,7 +348,7 @@ public class Final_Landscape : MonoBehaviour
     {
         float zc = CliffZ(x);
         float dz = (CliffZ(x + 0.05f) - CliffZ(x - 0.05f)) / 0.1f;
-        Vector3 outward = new Vector3(dz, 0f, -1f).normalized;    // 절벽에서 남쪽(장면 쪽)
+        Vector3 outward = new Vector3(dz, 0f, -1f).normalized;
         Vector3 basePos = new Vector3(x, y, zc - 0.25f);
         return basePos + outward * CliffPush(x, y);
     }
@@ -394,7 +369,7 @@ public class Final_Landscape : MonoBehaviour
         int cols = Mathf.CeilToInt((cliffMaxX - cliffMinX) / cliffCell);
         float y0 = -1.8f, y1 = cliffHeight + 0.2f;
         int rows = Mathf.CeilToInt((y1 - y0) / cliffCell);
-        int lipRows = 4;                   // 위쪽 가장자리를 고원 쪽으로 눕힘
+        int lipRows = 4;
         int R = rows + lipRows;
         int stride = cols + 1;
         var v = new Vector3[(R + 1) * stride];
@@ -442,7 +417,6 @@ public class Final_Landscape : MonoBehaviour
         return m;
     }
 
-    // 아치 단면 튜브(안쪽 면): 입구에서 깊이 방향(절벽 안쪽)으로
     Mesh BuildTube(float cx, float floorY, float w, float h, float depth, bool cave)
     {
         int around = 28, along = Mathf.CeilToInt(depth / 0.4f);
@@ -450,7 +424,6 @@ public class Final_Landscape : MonoBehaviour
         var c = new List<Color>();
         var t = new List<int>();
         float zc = CliffZ(cx);
-        // 입구 앞면 위치(절벽 면이 가장 앞으로 나온 정도)를 고려해 조금 앞에서 시작
         float startZ = Mathf.Min(CliffPoint(cx - w * 0.5f, floorY + h * 0.5f).z, CliffPoint(cx + w * 0.5f, floorY + h * 0.5f).z) - 0.15f;
         for (int j = 0; j <= along; j++)
         {
@@ -461,7 +434,6 @@ public class Final_Landscape : MonoBehaviour
             float bend = cave ? Mathf.Sin(s * 2.2f) * 0.8f : 0f;
             for (int i = 0; i <= around; i++)
             {
-                // 둘레를 바닥(평평)과 벽·천장(반원+수직)으로 나눔
                 float u = i / (float)around;
                 Vector2 q = ArchOutline(u, ww, hh);
                 float noise = cave ? (Fbm((q.x + cx) * 0.7f, z * 0.7f + q.y) - 0.5f) * 0.5f : (Fbm(q.x * 0.5f, z * 0.5f) - 0.5f) * 0.12f;
@@ -469,7 +441,6 @@ public class Final_Landscape : MonoBehaviour
                 if (q.y < 0.01f) dirOut = Vector2.down;
                 Vector2 qq = q + dirOut.normalized * Mathf.Max(0f, noise) * (q.y < 0.01f ? 0.15f : 1f);
                 v.Add(new Vector3(cx + qq.x + bend, floorY + qq.y, z));
-                // 정점 알파: 깊을수록 어두움(앰비언트 차단), 바닥은 흙
                 float dark = Mathf.Lerp(1f, cave ? 0.06f : 0.1f, S01(s * 1.4f));
                 c.Add(new Color(q.y < 0.05f ? 0.9f : 0.05f, cave ? 0.45f : 0.1f, 0f, dark));
             }
@@ -479,11 +450,9 @@ public class Final_Landscape : MonoBehaviour
             for (int i = 0; i < around; i++)
             {
                 int a = j * stride + i, b = a + stride;
-                // 안쪽 면이 보이도록 감는 순서를 뒤집음
                 t.Add(a); t.Add(b); t.Add(a + 1);
                 t.Add(a + 1); t.Add(b); t.Add(b + 1);
             }
-        // 막다른 끝 벽
         int center = v.Count;
         float endZ = startZ + depth;
         v.Add(new Vector3(cx + (cave ? Mathf.Sin(2.2f) * 0.8f : 0f), floorY + h * 0.3f, endZ + 0.3f));
@@ -497,7 +466,6 @@ public class Final_Landscape : MonoBehaviour
         return m;
     }
 
-    // u(0~1)를 아치 단면 둘레의 점으로: 바닥(왼→오) → 오른벽 → 반원 천장 → 왼벽
     Vector2 ArchOutline(float u, float w, float h)
     {
         float r = w * 0.5f;
@@ -514,7 +482,6 @@ public class Final_Landscape : MonoBehaviour
         return new Vector2(-r, wall - Mathf.Min(d, wall));
     }
 
-    // 물: 수면이 지면보다 높은 칸만 모음. UV0 = 월드 xz, UV2 = 흐름 방향*속도, 정점색 R = 거품(폭포 근처)
     Mesh BuildWater()
     {
         float cs = 0.5f;
@@ -550,7 +517,6 @@ public class Final_Landscape : MonoBehaviour
                 float x = -half + (i + 0.5f) * cs, z = -half + (j + 0.5f) * cs;
                 float level; Vector2 f; float foam;
                 if (!WaterAt(x, z, out level, out f, out foam)) continue;
-                // 네 모서리 중 하나라도 물속이면 칸을 넣음(물가가 지면 아래로 숨음)
                 bool wet = false;
                 for (int k = 0; k < 4 && !wet; k++)
                 {
@@ -561,7 +527,7 @@ public class Final_Landscape : MonoBehaviour
                 int a = vert(i, j), b = vert(i + 1, j), c = vert(i, j + 1), d = vert(i + 1, j + 1);
                 float ymin = Mathf.Min(Mathf.Min(v[a].y, v[b].y), Mathf.Min(v[c].y, v[d].y));
                 float ymax = Mathf.Max(Mathf.Max(v[a].y, v[b].y), Mathf.Max(v[c].y, v[d].y));
-                if (ymax - ymin > 0.4f) continue;           // 웅덩이와 고원 개울 사이를 잇는 수직 면 방지
+                if (ymax - ymin > 0.4f) continue;
                 t.Add(a); t.Add(c); t.Add(b);
                 t.Add(b); t.Add(c); t.Add(d);
             }
@@ -571,7 +537,6 @@ public class Final_Landscape : MonoBehaviour
         return m;
     }
 
-    // (x,z)에서의 수면 높이, 흐름, 거품. 물이 있을 수 있는 곳이면 true
     public bool WaterAt(float x, float z, out float level, out Vector2 flow, out float foam)
     {
         Vector2 p = new Vector2(x, z);
@@ -585,7 +550,7 @@ public class Final_Landscape : MonoBehaviour
             if (ds < streamWidth * 0.5f + 1.2f)
             {
                 level = StreamLevel();
-                flow = -dir * 1.2f;                         // 개울은 폭포 입구(남쪽)로 흐름
+                flow = -dir * 1.2f;
                 foam = S01(1f - (z - zc) / 3f) * 0.6f;
                 return true;
             }
@@ -602,7 +567,6 @@ public class Final_Landscape : MonoBehaviour
         if (inPool && (!inRiver || dp < poolRadius))
         {
             level = poolLevel;
-            // 웅덩이: 폭포 아래에서 사방으로 퍼지다가 강 입구 쪽으로 모임
             Vector2 fall = new Vector2(caveX, zc - 1.8f);
             Vector2 away = (p - fall).normalized;
             Vector2 toRiver = (riverPoly[Mathf.Min(14, riverPoly.Count - 1)] - p).normalized;
@@ -621,7 +585,6 @@ public class Final_Landscape : MonoBehaviour
         return true;
     }
 
-    // ── 식물 배치용 질의 ─────────────────────────────────
     public void EnsureReady()
     {
         Instance = this;
@@ -629,7 +592,6 @@ public class Final_Landscape : MonoBehaviour
         if (rail == null && railway != null) rail = railway.GetComponent<Final_Railway>();
     }
 
-    // 물가에서 margin(m) 안쪽이면 true (강·웅덩이·고원 개울)
     public bool NearWater(float x, float z, float margin)
     {
         EnsureReady();
@@ -641,7 +603,6 @@ public class Final_Landscape : MonoBehaviour
         return false;
     }
 
-    // 경사(높이 변화율). 절벽 면이나 강둑처럼 가파르면 큼
     public float Slope(float x, float z)
     {
         float e = 0.5f;
@@ -650,7 +611,6 @@ public class Final_Landscape : MonoBehaviour
         return Mathf.Sqrt(dx * dx + dz * dz) / (2f * e);
     }
 
-    // 절벽 바로 앞(벽에 붙은 띠)인지
     public bool NearCliffFace(float x, float z, float margin)
     {
         if (x < cliffMinX || x > cliffMaxX) return false;

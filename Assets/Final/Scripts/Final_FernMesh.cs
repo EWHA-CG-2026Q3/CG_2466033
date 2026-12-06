@@ -21,7 +21,6 @@ public class Final_FernMesh : MonoBehaviour
         BuildFern();
     }
 
-    // 모든 잎자루/잎을 한 메시로 모음 (중간 장면은 잎마다 오브젝트였음 → 수천 개 오브젝트)
     List<Vector3> sv, lv; List<int> st, lt; List<Vector2> luv; List<Color> lc;
 
     [ContextMenu("Rebuild Fern")]
@@ -47,7 +46,6 @@ public class Final_FernMesh : MonoBehaviour
             float angle = (i / (float)count) * Mathf.PI * 2f + (float)rng.NextDouble() * 0.4f;
             Vector3 direction = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
             float variation = 0.75f + 0.35f * (float)rng.NextDouble();
-            // 가운데 잎은 서고, 바깥 잎은 눕는 로제트
             float lift = (i % 3 == 0) ? 1.0f : (i % 3 == 1) ? 0.75f : 0.5f;
             CreateFrond(direction, frondLength * variation, frondWidth, plantHeight * lift, (float)rng.NextDouble());
         }
@@ -76,7 +74,6 @@ public class Final_FernMesh : MonoBehaviour
         int segments = 14;
         Vector3 side = Vector3.Cross(Vector3.up, direction).normalized;
 
-        // 1. 잎자루 아래쪽(잎이 없는 부분)만 가는 튜브로
         int sides = 4, row = sides + 1;
         int s0 = sv.Count;
         for (int j = 0; j <= 3; j++)
@@ -96,8 +93,6 @@ public class Final_FernMesh : MonoBehaviour
                 st.Add(a); st.Add(b); st.Add(a + 1); st.Add(a + 1); st.Add(b); st.Add(b + 1);
             }
 
-        // 2. 잎: 주맥을 따라 세 줄(왼쪽 가장자리-주맥-오른쪽 가장자리) 띠, 실제 고사리 잎 사진(알파)을 UV로 입힘
-        //    u = 잎자루→잎끝, v = 왼→오른. 양옆은 살짝 아래로 처져 V자 단면
         Color tint = Color.Lerp(new Color(0.85f, 0.95f, 0.8f, 1f), new Color(1f, 1f, 0.85f, 1f), rand);
         int l0 = lv.Count;
         for (int j = 0; j <= segments; j++)

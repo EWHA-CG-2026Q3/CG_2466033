@@ -1,20 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 식물 자동 배치 (중간 장면 스크립트를 다시 씀)
-// 중간 코멘트 반영
-//  - C-928 식물끼리 파고듦 → 종 사이에도 적용되는 전역 최소 간격(격자 해시로 이웃만 검사)
-//  - C-928 바닥이 비어 보임 → 낮은 풀 덤불·고사리를 큰 식물 사이에 채움
-//  - C-870 비슷한 색이 뭉개짐 → 노이즈로 '군락 지대'를 나눠 같은 종끼리 모이게 함(바나나 숲, 대나무 숲 …)
-// 지형(Final_Landscape)의 높이를 따라 심고, 물·절벽 면·철길·정자·오솔길은 피함
-// 생성물은 장면 파일에 저장하지 않고(HideFlags.DontSave) 열 때마다 같은 seed로 다시 만듦
 [ExecuteAlways]
 public class Final_PlantScatter : MonoBehaviour
 {
     [Header("Ground")]
     public Final_Landscape landscape;
-    public float innerHalf = 34f;       // 촘촘히 심는 영역 (정사각형 반지름)
-    public float outerHalf = 62f;       // 바깥 언덕까지
+    public float innerHalf = 34f;
+    public float outerHalf = 62f;
 
     [Header("Plant Originals")]
     public GameObject bamboo, banana, alocasia, monstera, palm, fern, grass;
@@ -45,7 +38,7 @@ public class Final_PlantScatter : MonoBehaviour
     public float[] exclusionRadii;
 
     System.Random rng;
-    Dictionary<long, List<Vector4>> grid;     // xyz = 위치, w = 반지름
+    Dictionary<long, List<Vector4>> grid;
     const float Cell = 2f;
     Final_Railway rail;
 
@@ -72,7 +65,6 @@ public class Final_PlantScatter : MonoBehaviour
         rng = new System.Random(randomSeed);
         grid = new Dictionary<long, List<Vector4>>();
 
-        // 큰 것부터: 큰 식물이 자리를 먼저 잡고, 작은 식물이 사이를 채움
         Scatter(palm, palmCount, 0.9f, 1.3f, 1.8f, innerHalf, Zone.Palm, root.transform);
         Scatter(banana, bananaCount, 0.85f, 1.25f, 1.5f, innerHalf, Zone.Banana, root.transform);
         Scatter(bamboo, bambooCount, 0.8f, 1.2f, 1.3f, innerHalf, Zone.Bamboo, root.transform);
@@ -81,12 +73,10 @@ public class Final_PlantScatter : MonoBehaviour
         Scatter(fern, fernCount, 0.6f, 1.1f, 0.55f, innerHalf, Zone.Any, root.transform);
         Scatter(grass, grassCount, 0.7f, 1.4f, 0.25f, innerHalf, Zone.Any, root.transform);
 
-        // 바깥 언덕: 큰 나무 위주로 성기게 → 장면 경계가 숲으로 막혀 보이게
         GameObject[] big = { banana, palm, bamboo, banana };
         for (int i = 0; i < outerTreeCount; i++)
             Scatter(big[i % big.Length], 1, 0.9f, 1.4f, 2.2f, outerHalf, Zone.Outer, root.transform);
 
-        // 절벽 위 고원
         GameObject[] top = { bamboo, banana, palm, alocasia, fern, fern };
         for (int i = 0; i < plateauCount; i++)
             Scatter(top[i % top.Length], 1, 0.8f, 1.2f, 1.2f, outerHalf, Zone.Plateau, root.transform);
@@ -96,7 +86,6 @@ public class Final_PlantScatter : MonoBehaviour
 
     enum Zone { Any, Palm, Banana, Bamboo, Under, Outer, Plateau }
 
-    // 노이즈로 나눈 군락 지대: 바나나 숲 / 대나무 숲 / 야자 / 그늘 식물
     float ZoneWeight(Zone z, float x, float y)
     {
         float n1 = Mathf.PerlinNoise(x * 0.045f + 3.1f, y * 0.045f + 7.7f);
@@ -197,9 +186,7 @@ public class Final_PlantScatter : MonoBehaviour
         {
             Vector3 c = pavilion.position;
             if (Mathf.Abs(x - c.x) < pavilionHalfWidth + clear && Mathf.Abs(z - c.z) < pavilionHalfWidth + clear) return true;
-            // 정자 앞 오솔길(동쪽, 철길 방향)
             if (x > c.x && x < c.x + 11f && Mathf.Abs(z - (c.z - 0.5f)) < 1.3f + clear * 0.5f) return true;
-            // 정자 입구 계단(남쪽)
             if (Mathf.Abs(x - (c.x + 0.6f)) < 1.6f && z < c.z && z > c.z - 9f) return true;
         }
 

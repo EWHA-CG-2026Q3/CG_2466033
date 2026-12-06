@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// [중간→기말] ① 반복문 메시: 대나무 군락
-// 중간 장면은 곧은 줄기 1개 + 큰 잎이었음 → 실제 대나무처럼 한 포기에서 여러 줄기가 바깥으로 휘며 자라는 군락으로 다시 씀
-//  - 줄기마다 높이·굵기·기울기가 다르고 위로 갈수록 가늘어짐, 마디마다 살짝 볼록(반복문으로 반지름 계산)
-//  - 윗부분 마디에서 잔가지가 나오고, 잔가지 끝에 길쭉한 잎(15~25cm)이 부채꼴로 달림
 [ExecuteAlways]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class Final_BambooMesh : MonoBehaviour
@@ -67,7 +63,6 @@ public class Final_BambooMesh : MonoBehaviour
         MakeObject(root.transform, "BambooLeaves", leaves, leafMaterial);
     }
 
-    // 줄기의 중심선: 위로 갈수록 바깥(lean)으로 휘어짐
     Vector3 Center(Vector3 basePos, Vector3 lean, float h, float u)
     {
         return basePos + Vector3.up * (h * u) + lean * (h * u * u);
@@ -81,7 +76,6 @@ public class Final_BambooMesh : MonoBehaviour
         {
             float u = j / (float)rings;
             float y = h * u;
-            // 마디 근처에서 반지름이 살짝 커짐: 마디 간격으로 나눈 나머지로 계산
             float ph = (y % nodeSpacing) / nodeSpacing;
             float node = Mathf.Exp(-Mathf.Pow((ph - 0.02f) * 14f, 2f)) + Mathf.Exp(-Mathf.Pow((ph - 1.02f) * 14f, 2f));
             float rr = r * Mathf.Lerp(1f, 0.45f, u * u) * (1f + 0.08f * node);
@@ -102,7 +96,6 @@ public class Final_BambooMesh : MonoBehaviour
                 culms.t.Add(a + 1); culms.t.Add(b); culms.t.Add(b + 1);
             }
 
-        // 윗부분 마디마다 잔가지 1~2개
         int nodes = Mathf.FloorToInt(h / nodeSpacing);
         for (int n = 1; n < nodes; n++)
         {
@@ -119,7 +112,6 @@ public class Final_BambooMesh : MonoBehaviour
                 Vector3 s1 = s0 + dir * len + Vector3.up * len * R(0.25f, 0.6f);
                 AddTwig(twigs, s0, s1, r * 0.22f);
 
-                // 잔가지를 따라 잎 다발
                 int leafCount = Mathf.RoundToInt(R(5f, 9f));
                 for (int k = 0; k < leafCount; k++)
                 {
@@ -158,7 +150,6 @@ public class Final_BambooMesh : MonoBehaviour
         }
     }
 
-    // 창 모양 잎: 주맥을 따라 4칸, 양쪽 가장자리, 끝으로 갈수록 처짐
     void AddLeaf(MD md, Vector3 p, Vector3 dir, float len, float wid)
     {
         Vector3 side = Vector3.Cross(Vector3.up, dir);

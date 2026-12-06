@@ -1,11 +1,4 @@
-// [기말] ⑤ 조명 2: 지형/절벽 셰이더 (경사 블렌딩 + 두 색 Half-Lambert + 젖음 반사)
-// 수업 S20 Blinn-Phong을 바탕으로 빛 계산을 바꿈
-//  1) diffuse: max(0, N·L) → Half-Lambert 제곱 (N·L*0.5+0.5)^2 : 절벽 그늘이 부드럽게 넘어감
-//  2) 밝은 면과 어두운 면에 다른 색: 빛 받는 쪽은 _LightTint(따뜻한 햇빛), 그늘 쪽은 _ShadowColor(푸른 정글 그늘)
-//     → 중간 코멘트 C-448(정글 밝기가 균일함) 반영
-//  3) specular: 젖은 곳(강가·폭포 주변)만 Shininess와 세기가 커짐 → 물기 있는 바위가 반짝임
-//  4) 표면: 경사(normal.y)로 풀/흙/바위/이끼를 섞고, 바위는 Triplanar(세 방향 투영)로 절벽에서 늘어나지 않게 함
-//     정점 색 R=흙길, G=젖음(진흙), B=이끼 추가. DBuffer 데칼(발자국 등)을 받음
+// [기말] 조명 셰이더: Half-Lambert 변형 + 데칼(DBuffer) 적용
 Shader "Final/Terrain"
 {
     Properties
@@ -127,7 +120,6 @@ Shader "Final/Terrain"
                      + SAMPLE_TEXTURE2D(tex, smp, p.xy) * w.z;
             }
 
-            // UDN 방식 Triplanar normal (세 방향 normal map을 월드 normal에 얹음)
             float3 NormalTri(TEXTURE2D_PARAM(tex, smp), float3 p, float3 n, float3 w)
             {
                 float3 tx = UnpackNormalScale(SAMPLE_TEXTURE2D(tex, smp, p.zy), _NormalStrength);
@@ -139,7 +131,6 @@ Shader "Final/Terrain"
                 return normalize(nx * w.x + ny * w.y + nz * w.z);
             }
 
-            // 위에서 내려 찍는(xz) normal map을 월드 normal에 얹음
             float3 NormalTop(TEXTURE2D_PARAM(tex, smp), float2 uv, float3 n)
             {
                 float3 t = UnpackNormalScale(SAMPLE_TEXTURE2D(tex, smp, uv), _NormalStrength);
@@ -150,12 +141,9 @@ Shader "Final/Terrain"
             {
                 float3 L = light.direction;
                 float atten = light.distanceAttenuation * light.shadowAttenuation;
-                // Half-Lambert 제곱
                 float hl = dot(N, L) * 0.5 + 0.5;
                 float diffuse = hl * hl;
-                // 밝은 면(빛과 그림자 둘 다 고려)은 따뜻한 색
                 float3 lit = albedo * diffuse * _LightTint.rgb;
-                // Blinn-Phong: 젖을수록 날카롭고 강한 하이라이트
                 float3 H = normalize(L + V);
                 float shin = lerp(_DryShininess, _WetShininess, wet);
                 float spec = pow(saturate(dot(N, H)), shin) * lerp(0.04, 0.9, wet) * step(0, dot(N, L));
@@ -168,7 +156,6 @@ Shader "Final/Terrain"
                 float3 p = i.positionWS;
                 float3 w = TriWeights(Ng);
 
-                // ── 섞는 비율 ─────────────────────────────
                 float n1 = Final_ValueNoise(p * 0.35);
                 float n2 = Final_ValueNoise(p * 1.7 + 11.0);
                 float rock = smoothstep(_RockSlope, _RockSlope - _RockSlopeSoft, Ng.y + (n1 - 0.5) * 0.15);
@@ -176,44 +163,36 @@ Shader "Final/Terrain"
                 float wet = saturate(i.color.g);
                 float moss = saturate(rock * smoothstep(0.15, 0.6, Ng.y + n1 * 0.4) * _MossAmount * 2.0 + i.color.b * (1.0 - dirt));
 
-                // ── 텍스처 ────────────────────────────────
                 float2 uvG = p.xz / _GrassTiling;
                 float2 uvD = p.xz / _DirtTiling;
                 float3 pR = p / _RockTiling;
                 float2 uvM = p.xz / _MossTiling;
 
                 float3 grassC = SAMPLE_TEXTURE2D(_GrassMap, sampler_GrassMap, uvG).rgb * _GrassTint.rgb;
-                // 같은 풀 텍스처를 다른 크기로 한 번 더 섞어 반복 무늬를 줄임
                 grassC = lerp(grassC, SAMPLE_TEXTURE2D(_GrassMap, sampler_GrassMap, uvG * 0.23 + 0.37).rgb * _GrassTint.rgb, 0.35);
                 float3 dirtC = SAMPLE_TEXTURE2D(_DirtMap, sampler_GrassMap, uvD).rgb;
                 float3 rockC = SampleTri(TEXTURE2D_ARGS(_RockMap, sampler_GrassMap), pR, w).rgb * _RockTint.rgb;
                 float rockAO = SampleTri(TEXTURE2D_ARGS(_RockAO, sampler_GrassMap), pR, w).r;
                 float3 mossC = SAMPLE_TEXTURE2D(_MossMap, sampler_GrassMap, uvM).rgb;
 
-                // 높이 기반 블렌딩 느낌: 흙은 풀 텍스처가 어두운 틈부터 드러남
                 float grassLum = dot(grassC, float3(0.3, 0.6, 0.1));
                 float dirtW = saturate((dirt - grassLum * 0.6) * 2.5);
 
                 float3 groundC = lerp(grassC, dirtC, dirtW);
                 float3 albedo = lerp(groundC, rockC * lerp(0.6, 1.0, rockAO), rock);
                 albedo = lerp(albedo, mossC * float3(0.85, 0.95, 0.75), moss * 0.85);
-                // 젖은 곳은 어둡게 (물을 머금은 흙/바위)
                 albedo *= 1.0 - wet * _WetDarken;
-                // 큰 얼룩으로 밝기 변화
                 albedo *= lerp(0.85, 1.1, Final_ValueNoise(p * 0.08));
 
-                // ── normal ───────────────────────────────
                 float3 nGround = lerp(NormalTop(TEXTURE2D_ARGS(_GrassNormal, sampler_GrassMap), uvG, Ng),
                                       NormalTop(TEXTURE2D_ARGS(_DirtNormal, sampler_GrassMap), uvD, Ng), dirtW);
                 float3 nRock = NormalTri(TEXTURE2D_ARGS(_RockNormal, sampler_GrassMap), pR, Ng, w);
                 float3 N = normalize(lerp(nGround, nRock, rock));
                 N = normalize(lerp(N, NormalTop(TEXTURE2D_ARGS(_MossNormal, sampler_GrassMap), uvM, Ng), moss * 0.6));
-                N = normalize(lerp(N, Ng, wet * 0.5));       // 물에 젖은 곳은 표면이 매끈해짐
+                N = normalize(lerp(N, Ng, wet * 0.5));
 
-                // 데칼 (DBuffer)
                 ApplyDecalToBaseColorAndNormal(i.positionCS, albedo, N);
 
-                // ── 조명 ─────────────────────────────────
                 float3 V = GetWorldSpaceNormalizeViewDir(p);
                 InputData inputData = Final_MakeInputData(p, N, i.positionCS);
                 half indirectAO, directAO;
@@ -221,10 +200,9 @@ Shader "Final/Terrain"
                 Light mainLight = Final_GetMainLight(p);
                 mainLight.shadowAttenuation *= directAO;
 
-                // 앰비언트: 하늘 SH에 그늘 색을 곱해 어두운 면은 푸른 기운
                 float shadowSide = 1.0 - saturate(dot(N, mainLight.direction)) * mainLight.shadowAttenuation;
                 float3 ambient = SampleSH(N) * lerp(float3(1, 1, 1), _ShadowColor.rgb * 1.4, shadowSide) * _AmbientScale;
-                ambient *= indirectAO * lerp(1.0, rockAO, rock) * i.color.a;   // 정점 알파: 동굴 깊은 곳은 하늘빛이 닿지 않음
+                ambient *= indirectAO * lerp(1.0, rockAO, rock) * i.color.a;
 
                 float3 color = albedo * ambient + ShadeTerrain(mainLight, N, V, albedo, wet);
 

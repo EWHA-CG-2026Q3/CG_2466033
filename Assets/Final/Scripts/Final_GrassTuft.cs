@@ -1,8 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// 낮은 풀 덤불 (중간 코멘트 C-928 "큰 식물 사이 바닥이 비어 보임" 반영)
-// 반복문으로 가는 풀잎 여러 장을 사방으로 휘어지게 만들어 한 메시로 합침
 [ExecuteAlways]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class Final_GrassTuft : MonoBehaviour
@@ -39,7 +37,6 @@ public class Final_GrassTuft : MonoBehaviour
             for (int k = 0; k <= steps; k++)
             {
                 float u = k / (float)steps;
-                // 위로 갈수록 바깥으로 휘고 처짐 (2차 곡선)
                 Vector3 c = basePos + Vector3.up * (h * u) + dir * (h * lean * u * u);
                 c.y -= h * lean * 0.35f * u * u * u;
                 float ww = w * (1f - u * 0.9f);

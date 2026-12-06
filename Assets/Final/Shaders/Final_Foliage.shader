@@ -1,11 +1,4 @@
-// [기말] ⑤ 조명 1: 잎 투과광 셰이더
-// 수업 S20 Blinn-Phong을 바탕으로 빛 계산을 바꾸고 더함
-//  1) diffuse: max(0, N·L) → Wrap(Half-Lambert 계열) (N·L + w) / (1 + w)  : 잎 뒷면/그늘이 검게 죽지 않음
-//  2) 새로 더함: 투과광(Translucency) — 빛을 등진 잎을 카메라가 볼 때 잎맥 사이로 빛이 비침
-//               pow(saturate(dot(V, -(L + N*distortion))), power) * 두께
-//  3) 그늘(밝은 면/어두운 면)에 다른 색: 그늘 쪽은 _ShadowTint(푸른 녹색), 빛 쪽은 원래 색
-//  4) 잎맥·잎 가장자리 갈변·종별/개체별 색 변화(해시) — 중간 코멘트(C-870) 반영
-//  5) Cull Off + 뒷면 normal 뒤집기, 그림자·추가 조명(등불)·SSAO·안개 받음, 바람에 흔들림
+// [기말] 조명 셰이더: Half-Lambert + 투과광 + Blinn
 Shader "Final/Foliage"
 {
     Properties
@@ -68,7 +61,6 @@ Shader "Final/Foliage"
 
         float3 RootWS() { return TransformObjectToWorld(float3(0, 0, 0)); }
 
-        // 잎 사진: 가로 = 잎의 폭 방향(uv.y), 세로 = 잎자루→잎끝(uv.x)
         float4 SampleLeaf(float2 uv)
         {
             return SAMPLE_TEXTURE2D(_LeafMap, sampler_LeafMap, float2(uv.y, uv.x) * _LeafMap_ST.xy + _LeafMap_ST.zw);
@@ -124,29 +116,23 @@ Shader "Final/Foliage"
                 o.uv = v.uv;
                 o.color = v.color;
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
-                // 개체마다 다른 난수: 오브젝트 원점(=식물 뿌리)의 월드 위치로 계산
                 float3 root = RootWS();
                 o.plantRand = Final_Hash13(floor(root * 3.17) + 0.5);
                 return o;
             }
 
-            // 빛 하나에 대한 잎의 밝기 (diffuse + 투과 + specular)
             float3 ShadeLeaf(Light light, float3 N, float3 V, float3 albedo, float thickness)
             {
                 float3 L = light.direction;
                 float atten = light.distanceAttenuation * light.shadowAttenuation;
 
-                // Wrap diffuse: 빛이 옆에서 와도 부드럽게 밝음 (S20의 max(0,N·L) 대신)
                 float ndl = dot(N, L);
                 float wrap = saturate((ndl + _Wrap) / (1.0 + _Wrap));
 
-                // 투과광: 빛을 등진 쪽에서 볼 때(V가 -L을 향할 때) 잎이 빛남
                 float3 H_t = L + N * _TransDistortion;
                 float trans = pow(saturate(dot(V, -H_t)), _TransPower) * _Translucency * thickness;
-                // 그림자 속에서는 투과광도 줄임 (단, 완전히 0이 되지 않게)
                 float transAtten = light.distanceAttenuation * lerp(0.25, 1.0, light.shadowAttenuation);
 
-                // Blinn-Phong 반사광 (잎 표면의 왁스 광택)
                 float3 H = normalize(L + V);
                 float spec = pow(saturate(dot(N, H)), _Shininess) * step(0.0, ndl);
 
@@ -159,35 +145,30 @@ Shader "Final/Foliage"
             float4 frag(Varyings i, bool isFront : SV_IsFrontFace) : SV_Target
             {
                 float3 N = normalize(i.normalWS);
-                N = isFront ? N : -N;                         // 뒷면은 normal을 뒤집음 (양면 잎)
+                N = isFront ? N : -N;
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
 
-                // ── 잎 색 만들기 ─────────────────────────────
-                float u = i.uv.x;                    // 잎자루(0) → 잎끝(1)
-                float v = i.uv.y;                    // 한쪽 가장자리(0) → 반대쪽(1), 0.5가 주맥
-                float side = abs(v - 0.5) * 2.0;     // 주맥에서 0, 가장자리에서 1
+                float u = i.uv.x;
+                float v = i.uv.y;
+                float side = abs(v - 0.5) * 2.0;
 
                 float3 albedo = lerp(_BaseColor.rgb, _TipColor.rgb, saturate(u * u * 0.8 + side * 0.15));
 
-                // 종 안에서도 개체마다 색조·밝기를 다르게 (C-870 반영)
                 albedo = Final_HueShift(albedo, (i.plantRand - 0.5) * 2.0 * _HueVariation);
                 albedo *= 1.0 + (frac(i.plantRand * 7.31) - 0.5) * _BrightVariation;
 
-                // 주맥(밝은 줄)과 비스듬한 측맥
                 float midrib = 1.0 - smoothstep(0.0, 0.035, abs(v - 0.5));
                 float veinCoord = u * _VeinCount + side * _VeinAngle * _VeinCount * 0.08;
                 float sideVein = pow(abs(sin(veinCoord * 3.14159)), 24.0) * (1.0 - midrib);
                 albedo = lerp(albedo, albedo * 1.35 + 0.04, midrib * 0.7);
                 albedo *= 1.0 - sideVein * _VeinStrength * 0.5;
 
-                // 가장자리·잎끝 갈변 (노이즈로 들쭉날쭉하게)
                 float n = Final_ValueNoise(float3(u * 9.0, v * 5.0, i.plantRand * 50.0));
                 float dryMask = saturate((side - (1.0 - _DryAmount * 0.35)) * 6.0 + (u - 0.92) * 8.0 + (n - 0.5) * 1.2);
                 dryMask *= _DryAmount * (0.4 + i.plantRand);
                 albedo = lerp(albedo, _DryColor.rgb, saturate(dryMask));
                 albedo *= i.color.a > 0.001 ? lerp(float3(1, 1, 1), i.color.rgb, 0.5) : 1.0;
 
-                // 실제 잎 사진을 쓰는 재질: 사진 색에 개체별 색 변화만 얹고, 잎 모양은 알파로 잘라냄
                 if (_UseLeafMap > 0.5)
                 {
                     float4 leaf = SampleLeaf(i.uv);
@@ -199,10 +180,8 @@ Shader "Final/Foliage"
                     midrib = 0;
                 }
 
-                // 잎 두께: 주맥은 두꺼워 빛이 덜 비침
                 float thickness = (1.0 - midrib * 0.8) * (1.0 - dryMask * 0.7);
 
-                // ── 조명 ────────────────────────────────────
                 InputData inputData = Final_MakeInputData(i.positionWS, N, i.positionCS);
                 half indirectAO, directAO;
                 Final_GetAO(inputData.normalizedScreenSpaceUV, indirectAO, directAO);
@@ -210,7 +189,6 @@ Shader "Final/Foliage"
                 Light mainLight = Final_GetMainLight(i.positionWS);
                 mainLight.shadowAttenuation *= directAO;
 
-                // 앰비언트: 하늘 SH + 그늘 쪽 색(_ShadowTint)으로 어두운 면에 다른 색을 줌
                 float3 sh = SampleSH(N);
                 float shadowSide = 1.0 - saturate(dot(N, mainLight.direction) * 0.5 + 0.5) * mainLight.shadowAttenuation;
                 float3 ambient = sh * lerp(float3(1, 1, 1), _ShadowTint.rgb, shadowSide) * _AmbientScale * indirectAO;

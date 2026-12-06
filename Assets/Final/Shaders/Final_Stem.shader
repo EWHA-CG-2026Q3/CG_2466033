@@ -1,6 +1,3 @@
-// 식물 줄기/대나무 셰이더 (중간 코멘트 C-196 "대나무가 페인트 칠한 듯함" 반영)
-// Blinn-Phong에 Wrap diffuse + 림(rim)을 더하고, 높이(y)에 따라 마디 띠와 세로 결을 계산해
-// 색과 normal을 함께 바꿈 → 마디가 볼록 튀어나와 보이고 표면에 결이 생김
 Shader "Final/Stem"
 {
     Properties
@@ -120,28 +117,22 @@ Shader "Final/Stem"
                 float y = i.positionOS.y;
                 float ang = atan2(i.positionOS.z, i.positionOS.x);
 
-                // 높이에 따른 색 변화 + 개체별 색조
                 float3 albedo = lerp(_BaseColor.rgb, _TopColor.rgb, saturate(y / _Height));
                 albedo = Final_HueShift(albedo, (i.rand - 0.5) * 2.0 * _HueVariation);
-                // 정점 색이 있는 메시(바나나 송이 등)는 정점 색을 곱함
                 if (i.color.a > 0.001) albedo *= i.color.rgb;
 
-                // 세로 결: 각도와 높이로 만든 가는 줄무늬
                 float streak = Final_ValueNoise(float3(ang * _StreakScale * 0.16, y * 1.5, i.rand * 20.0));
                 albedo *= 1.0 - (streak - 0.5) * _StreakStrength;
 
-                // 얼룩/흙: 아래쪽일수록 더러움
                 float mottle = Final_ValueNoise(i.positionOS * 3.0 + i.rand * 13.0);
                 albedo = lerp(albedo, albedo * float3(0.75, 0.68, 0.5), saturate((mottle - 0.45) * 2.0) * _MottleStrength * (1.0 - saturate(y / _Height) * 0.7));
 
-                // 마디: 일정 간격(spacing)마다 띠. 마디 위아래로 normal을 기울여 볼록하게
                 if (_NodeSpacing > 0.001)
                 {
                     float s = y / _NodeSpacing + 0.5;
-                    float d = (frac(s) - 0.5) * _NodeSpacing;     // 마디 중심에서의 거리(m)
+                    float d = (frac(s) - 0.5) * _NodeSpacing;
                     float band = 1.0 - smoothstep(0.0, _NodeWidth, abs(d));
                     albedo = lerp(albedo, _NodeColor.rgb, band * 0.8);
-                    // 마디 바로 위는 밝은 고리(흰 가루)
                     float ring = 1.0 - smoothstep(0.0, _NodeWidth * 0.6, abs(d - _NodeWidth * 1.4));
                     albedo += ring * 0.08;
                     float slope = sign(d) * band * _NodeBump;
@@ -159,7 +150,6 @@ Shader "Final/Stem"
                 float3 ambient = SampleSH(N) * lerp(float3(1, 1, 1), _ShadowTint.rgb, shadowSide) * indirectAO;
                 float3 color = albedo * ambient + ShadeStem(mainLight, N, V, albedo);
 
-                // 림: 실루엣이 밝게 떠서 줄기가 배경에서 분리됨
                 float rim = pow(1.0 - saturate(dot(N, V)), _RimPower);
                 color += _RimColor.rgb * rim * 0.25 * (SampleSH(float3(0, 1, 0)));
 
