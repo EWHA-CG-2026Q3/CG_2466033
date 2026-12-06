@@ -84,7 +84,7 @@ Shader "Final/Waterfall"
 
                 Light mainLight = Final_GetMainLight(i.positionWS);
                 float3 L = mainLight.direction;
-                float atten = mainLight.shadowAttenuation;
+                float atten = lerp(1.0, mainLight.shadowAttenuation, 0.35);
                 float half_l = dot(N, L) * 0.5 + 0.5;
                 float3 H = normalize(L + V);
                 float spec = pow(saturate(dot(N, H)), _Shininess) * _SpecStrength * (1.0 - foam);

@@ -303,6 +303,14 @@ public class Final_Landscape : MonoBehaviour
         return go;
     }
 
+    bool InsideBore(float x, float z, float low)
+    {
+        float zc = CliffZ(x);
+        if (Mathf.Abs(x - caveX) < caveWidth * 0.5f + 0.6f && z > zc - 0.9f && z < zc + caveDepth + 1f && low < caveFloorY + caveHeight + 0.3f) return true;
+        if (Mathf.Abs(x - tunnelX) < tunnelWidth * 0.5f + 0.6f && z > zc - 0.9f && z < zc + tunnelDepth + 1f && low < tunnelHeight + 0.3f) return true;
+        return false;
+    }
+
     Mesh BuildGround()
     {
         int n = Mathf.CeilToInt(size / cellSize);
@@ -319,17 +327,19 @@ public class Final_Landscape : MonoBehaviour
                 v[j * row + i] = new Vector3(x, y, z);
                 col[j * row + i] = c;
             }
-        var t = new int[n * n * 6];
-        int k = 0;
+        var t = new List<int>(n * n * 6);
         for (int j = 0; j < n; j++)
             for (int i = 0; i < n; i++)
             {
                 int a = j * row + i, b = a + row;
-                t[k++] = a; t[k++] = b; t[k++] = a + 1;
-                t[k++] = a + 1; t[k++] = b; t[k++] = b + 1;
+                Vector3 c = (v[a] + v[b + 1]) * 0.5f;
+                float low = Mathf.Min(Mathf.Min(v[a].y, v[a + 1].y), Mathf.Min(v[b].y, v[b + 1].y));
+                if (InsideBore(c.x, c.z, low)) continue;
+                t.Add(a); t.Add(b); t.Add(a + 1);
+                t.Add(a + 1); t.Add(b); t.Add(b + 1);
             }
         var m = new Mesh { name = "Final_Ground", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
-        m.vertices = v; m.colors = col; m.triangles = t;
+        m.vertices = v; m.colors = col; m.SetTriangles(t, 0);
         m.RecalculateNormals(); m.RecalculateBounds();
         return m;
     }
@@ -456,7 +466,7 @@ public class Final_Landscape : MonoBehaviour
         int center = v.Count;
         float endZ = startZ + depth;
         v.Add(new Vector3(cx + (cave ? Mathf.Sin(2.2f) * 0.8f : 0f), floorY + h * 0.3f, endZ + 0.3f));
-        c.Add(new Color(0.1f, 0.3f, 0.2f, cave ? 0.05f : 0.08f));
+        c.Add(new Color(0.9f, 0.3f, 0f, cave ? 0.05f : 0.08f));
         int last = along * stride;
         for (int i = 0; i < around; i++) { t.Add(last + i); t.Add(center); t.Add(last + i + 1); }
 
