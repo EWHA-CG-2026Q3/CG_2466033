@@ -5,7 +5,7 @@ Shader "Final/Fur"
     {
         _BaseColor ("Fur Color", Color) = (0.86, 0.78, 0.64, 1)
         _TipColor ("Fur Tip Color", Color) = (0.97, 0.93, 0.84, 1)
-        _SkinColor ("Skin Color", Color) = (0.2, 0.15, 0.13, 1)
+        _SkinColor ("Skin Color", Color) = (1, 1, 1, 1)
         _ScatterColor ("Scatter (terminator) Color", Color) = (0.9, 0.55, 0.35, 1)
         _ShadowTint ("Shadow Tint", Color) = (0.62, 0.68, 0.8, 1)
         _Wrap ("Wrap", Range(0, 1)) = 0.5
@@ -152,7 +152,7 @@ Shader "Final/Fur"
 
                 float shadowSide = 1.0 - saturate(dot(N, mainLight.direction) * 0.5 + 0.5) * mainLight.shadowAttenuation;
                 float3 ambient = SampleSH(N) * lerp(float3(1, 1, 1), _ShadowTint.rgb, shadowSide) * indirectAO;
-                ambient *= lerp(1.0, 0.75 + 0.25 * strand, fur);
+                ambient *= lerp(1.0, 0.93 + 0.07 * strand, fur);
                 float3 color = albedo * ambient + ShadeFur(mainLight, N, V, T, albedo, fur, strand);
 
                 float rimAmb = pow(1.0 - saturate(dot(N, V)), _RimPower + 1.0);

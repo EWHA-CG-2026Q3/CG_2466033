@@ -22,8 +22,19 @@ public class Final_Monkey : MonoBehaviour
     float hipsY;
 
     static readonly Color Fur = new Color(1f, 1f, 1f, 1f);
-        static readonly Color Skin = new Color(1f, 1f, 1f, 0f);
-    static readonly Color Eye = new Color(0.12f, 0.1f, 0.08f, 0f);
+    static readonly Color Skin = new Color(0.11f, 0.08f, 0.055f, 0f);
+    static readonly Color Mask = new Color(0.075f, 0.058f, 0.04f, 0f);
+    static readonly Color Cream = new Color(0.8f, 0.72f, 0.58f, 0f);
+    static readonly Color EyeWhite = new Color(0.86f, 0.85f, 0.8f, 0f);
+    static readonly Color Pupil = new Color(0.008f, 0.007f, 0.006f, 0f);
+    static readonly Color MouthRed = new Color(0.3f, 0.04f, 0.035f, 0f);
+    static readonly Color Tongue = new Color(0.7f, 0.2f, 0.2f, 0f);
+
+    Mesh faceMesh;
+    Vector2[] face2D;
+    Color[] faceCols;
+    int faceFront;
+    float shownOpen = -1f;
 
     void OnEnable() { Build(); }
 
@@ -50,7 +61,7 @@ public class Final_Monkey : MonoBehaviour
         root.localScale = Vector3.one * size;
 
         hips = Joint("Hips", root, new Vector3(0f, 0.6f, 0f));
-        Part(hips, "Pelvis", Ellipsoid(new Vector3(0f, 0.0f, -0.02f), new Vector3(0.15f, 0.12f, 0.13f), Fur));
+        Part(hips, "Pelvis", Ellipsoid(new Vector3(0f, 0.01f, -0.01f), new Vector3(0.17f, 0.14f, 0.15f), Fur));
 
         spine = Joint("Spine", hips, new Vector3(0f, 0.04f, 0f));
         Part(spine, "Torso", Torso());
@@ -58,28 +69,28 @@ public class Final_Monkey : MonoBehaviour
         chest = Joint("Chest", spine, new Vector3(0f, 0.34f, 0f));
         Part(chest, "ShoulderHump", Combine(new List<Mesh>
         {
-            Ellipsoid(new Vector3(0f, 0.02f, -0.02f), new Vector3(0.22f, 0.13f, 0.15f), Fur),
-            Ellipsoid(new Vector3(0f, 0.09f, 0.0f), new Vector3(0.12f, 0.09f, 0.12f), Fur),
+            Ellipsoid(new Vector3(0f, 0.04f, -0.02f), new Vector3(0.24f, 0.15f, 0.16f), Fur),
+            Ellipsoid(new Vector3(0f, 0.11f, -0.02f), new Vector3(0.15f, 0.1f, 0.13f), Fur),
         }, "MonkeyHump"));
-        neck = Joint("Neck", chest, new Vector3(0f, 0.1f, 0.1f));
-        head = Joint("Head", neck, new Vector3(0f, 0.03f, 0.07f));
+        neck = Joint("Neck", chest, new Vector3(0f, 0.06f, 0.1f));
+        head = Joint("Head", neck, new Vector3(0f, 0.0f, 0.04f));
         BuildHead(head);
 
         for (int s = 0; s < 2; s++)
         {
             float x = s == 0 ? -1f : 1f;
-            shoulder[s] = Joint(s == 0 ? "ShoulderL" : "ShoulderR", chest, new Vector3(x * 0.18f, 0.0f, 0f));
-            Part(shoulder[s], "UpperArm", Limb(0.46f, 0.075f, 0.058f, 0.012f, Fur, false));
+            shoulder[s] = Joint(s == 0 ? "ShoulderL" : "ShoulderR", chest, new Vector3(x * 0.19f, 0.04f, 0f));
+            Part(shoulder[s], "UpperArm", Limb(0.46f, 0.088f, 0.062f, 0.014f, Fur, false));
             elbow[s] = Joint("Elbow", shoulder[s], new Vector3(0f, -0.46f, 0f));
-            Part(elbow[s], "Forearm", Limb(0.44f, 0.058f, 0.044f, 0.01f, Fur, false));
+            Part(elbow[s], "Forearm", Limb(0.44f, 0.062f, 0.046f, 0.01f, Fur, false));
             wrist[s] = Joint("Wrist", elbow[s], new Vector3(0f, -0.44f, 0f));
             Part(wrist[s], "Hand", Hand(x));
 
-            thigh[s] = Joint(s == 0 ? "ThighL" : "ThighR", hips, new Vector3(x * 0.09f, -0.03f, 0f));
-            Part(thigh[s], "Thigh", Limb(0.3f, 0.09f, 0.062f, 0.012f, Fur, false));
-            knee[s] = Joint("Knee", thigh[s], new Vector3(0f, -0.3f, 0f));
-            Part(knee[s], "Shin", Limb(0.28f, 0.062f, 0.042f, 0.008f, Fur, false));
-            ankle[s] = Joint("Ankle", knee[s], new Vector3(0f, -0.28f, 0f));
+            thigh[s] = Joint(s == 0 ? "ThighL" : "ThighR", hips, new Vector3(x * 0.1f, -0.03f, 0f));
+            Part(thigh[s], "Thigh", Limb(0.24f, 0.1f, 0.068f, 0.014f, Fur, false));
+            knee[s] = Joint("Knee", thigh[s], new Vector3(0f, -0.24f, 0f));
+            Part(knee[s], "Shin", Limb(0.22f, 0.068f, 0.046f, 0.008f, Fur, false));
+            ankle[s] = Joint("Ankle", knee[s], new Vector3(0f, -0.22f, 0f));
             Part(ankle[s], "Foot", Foot());
         }
 
@@ -111,26 +122,162 @@ public class Final_Monkey : MonoBehaviour
     {
         var parts = new List<Mesh>
         {
-            Ellipsoid(new Vector3(0f, 0.07f, -0.01f), new Vector3(0.11f, 0.1f, 0.11f), Fur),
-            Ellipsoid(new Vector3(0f, 0.045f, 0.06f), new Vector3(0.08f, 0.075f, 0.06f), Skin),
-            Ellipsoid(new Vector3(0f, 0.0f, 0.115f), new Vector3(0.058f, 0.05f, 0.065f), Skin),
-            Ellipsoid(new Vector3(0f, -0.035f, 0.11f), new Vector3(0.048f, 0.022f, 0.052f), Skin),
-            Ellipsoid(new Vector3(0f, 0.1f, 0.07f), new Vector3(0.08f, 0.028f, 0.045f), Fur),
-            Ellipsoid(new Vector3(-0.032f, 0.07f, 0.112f), Vector3.one * 0.012f, Eye),
-            Ellipsoid(new Vector3(0.032f, 0.07f, 0.112f), Vector3.one * 0.012f, Eye),
-            Ellipsoid(new Vector3(-0.105f, 0.06f, 0.0f), new Vector3(0.015f, 0.028f, 0.024f), Skin),
-            Ellipsoid(new Vector3(0.105f, 0.06f, 0.0f), new Vector3(0.015f, 0.028f, 0.024f), Skin),
-            Ellipsoid(new Vector3(0f, 0.03f, 0.02f), new Vector3(0.125f, 0.1f, 0.075f), Fur),
+            Ellipsoid(new Vector3(0f, 0.05f, -0.03f), new Vector3(0.13f, 0.12f, 0.12f), Fur),
+            Ellipsoid(new Vector3(0f, 0.0f, -0.01f), new Vector3(0.108f, 0.085f, 0.085f), Fur),
+            Ellipsoid(new Vector3(-0.117f, 0.045f, 0.0f), new Vector3(0.012f, 0.026f, 0.016f), Skin),
+            Ellipsoid(new Vector3(0.117f, 0.045f, 0.0f), new Vector3(0.012f, 0.026f, 0.016f), Skin),
         };
+        for (int s = 0; s < 2; s++)
+        {
+            float x = s == 0 ? -1f : 1f;
+            Vector2 e = new Vector2(x * 0.053f, FaceCY + 0.056f);
+            float z = FaceZ(e.x, e.y - FaceCY);
+            parts.Add(Ellipsoid(new Vector3(e.x, e.y, z + 0.001f), new Vector3(0.026f, 0.026f, 0.007f), Mask));
+            parts.Add(Ellipsoid(new Vector3(e.x, e.y, z + 0.002f), new Vector3(0.021f, 0.021f, 0.011f), EyeWhite));
+            parts.Add(Ellipsoid(new Vector3(e.x - x * 0.003f, e.y - 0.001f, z + 0.0105f), new Vector3(0.0105f, 0.0115f, 0.004f), Pupil));
+            parts.Add(Ellipsoid(new Vector3(e.x - x * 0.0f + 0.004f, e.y + 0.004f, z + 0.0142f), new Vector3(0.0032f, 0.0032f, 0.0012f), EyeWhite * 1.15f));
+        }
         Part(h, "HeadMesh", Combine(parts, "MonkeyHead"));
+        faceMesh = FaceMesh();
+        Part(h, "FaceMesh", faceMesh);
+    }
+
+    const float FaceCY = 0.06f;
+    static readonly Vector2[] FaceOutline =
+    {
+        new Vector2(0f, 0.1f), new Vector2(0.06f, 0.1f), new Vector2(0.098f, 0.09f), new Vector2(0.113f, 0.052f),
+        new Vector2(0.106f, -0.004f), new Vector2(0.083f, -0.06f), new Vector2(0.047f, -0.1f), new Vector2(0f, -0.116f),
+        new Vector2(-0.047f, -0.1f), new Vector2(-0.083f, -0.06f), new Vector2(-0.106f, -0.004f), new Vector2(-0.113f, 0.052f),
+        new Vector2(-0.098f, 0.09f), new Vector2(-0.06f, 0.1f),
+    };
+
+    static float FaceZ(float x, float y)
+    {
+        float muzzle = 0.02f * Mathf.Exp(-(x * x / 0.0028f + (y + 0.035f) * (y + 0.035f) / 0.0035f));
+        return 0.098f - 3.0f * x * x - 1.1f * y * y + muzzle;
+    }
+
+    static Vector2 CatmullRom(Vector2 a, Vector2 b, Vector2 c, Vector2 d, float t)
+    {
+        float t2 = t * t, t3 = t2 * t;
+        return 0.5f * (2f * b + (c - a) * t + (2f * a - 5f * b + 4f * c - d) * t2 + (3f * b - a - 3f * c + d) * t3);
+    }
+
+    Mesh FaceMesh()
+    {
+        const int rings = 48, per = 12;
+        int n = FaceOutline.Length;
+        var rim = new List<Vector2>();
+        for (int k = 0; k < n; k++)
+            for (int q = 0; q < per; q++)
+                rim.Add(CatmullRom(FaceOutline[(k + n - 1) % n], FaceOutline[k], FaceOutline[(k + 1) % n], FaceOutline[(k + 2) % n], q / (float)per));
+        int cols = rim.Count + 1;
+        Vector2 c0 = new Vector2(0f, -0.005f);
+
+        var v = new List<Vector3>(); var uv = new List<Vector2>(); var t = new List<int>(); var p2 = new List<Vector2>();
+        for (int i = 0; i <= rings; i++)
+        {
+            float s = i / (float)rings;
+            for (int j = 0; j < cols; j++)
+            {
+                Vector2 q = c0 + (rim[j % rim.Count] - c0) * s;
+                p2.Add(q);
+                v.Add(new Vector3(q.x, FaceCY + q.y, FaceZ(q.x, q.y)));
+                uv.Add(new Vector2(j / (float)rim.Count, s));
+            }
+        }
+        for (int i = 0; i < rings; i++)
+            for (int j = 0; j < cols - 1; j++)
+            {
+                int a = i * cols + j, b = a + cols;
+                t.Add(a); t.Add(b); t.Add(a + 1); t.Add(a + 1); t.Add(b); t.Add(b + 1);
+            }
+        faceFront = v.Count;
+        int baseRow = rings * cols;
+        for (int r = 0; r < 2; r++)
+            for (int j = 0; j < cols; j++)
+            {
+                Vector2 q = p2[baseRow + j];
+                Vector2 qi = c0 + (q - c0) * (r == 0 ? 1f : 0.9f);
+                p2.Add(new Vector2(99f, 99f));
+                v.Add(new Vector3(qi.x, FaceCY + qi.y, FaceZ(q.x, q.y) - r * 0.065f));
+                uv.Add(new Vector2(j / (float)rim.Count, 1f + r * 0.1f));
+            }
+        for (int j = 0; j < cols - 1; j++)
+        {
+            int a = faceFront + j, b = a + cols;
+            t.Add(a); t.Add(b); t.Add(a + 1); t.Add(a + 1); t.Add(b); t.Add(b + 1);
+        }
+
+        Vector3 n0 = Vector3.Cross(v[t[cols * 6 + 1]] - v[t[cols * 6]], v[t[cols * 6 + 2]] - v[t[cols * 6]]);
+        if (n0.z < 0f)
+            for (int k = 0; k < t.Count; k += 3) { int tmp = t[k + 1]; t[k + 1] = t[k + 2]; t[k + 2] = tmp; }
+
+        face2D = p2.ToArray();
+        faceCols = new Color[face2D.Length];
+        var m = new Mesh { name = "MonkeyFace", hideFlags = HideFlags.DontSave };
+        m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
+        m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
+        shownOpen = -1f;
+        PaintFace(m, MouthOpen(0f));
+        return m;
+    }
+
+    float MouthOpen(float time)
+    {
+        float baseOpen = Mathf.Lerp(0.15f, 0.85f, excitement);
+        if (!Application.isPlaying || !animate) return baseOpen;
+        float t = time * (1.1f + excitement) + seed * 2.3f;
+        float shout = Mathf.Max(0f, Mathf.Sin(t)) * Mathf.Max(0f, Mathf.Sin(t * 0.37f + seed));
+        return Mathf.Clamp01(baseOpen * 0.55f + shout * 0.6f);
+    }
+
+    static float Cover(float sd) { return Mathf.Clamp01(0.5f - sd / 0.0028f); }
+
+    static Color FacePaint(Vector2 q, float open)
+    {
+        float x = q.x, y = q.y, ax = Mathf.Abs(x);
+        float top = -0.004f, h = 0.008f + 0.082f * open, rx = 0.02f + 0.019f * open;
+        float my = top - h * 0.5f;
+
+        float k = Mathf.InverseLerp(0f, 0.088f, y);
+        float hw = Mathf.Lerp(0.027f, 0.046f, k * k);
+        float sdT = Mathf.Max(ax - hw, Mathf.Max(y - 0.088f, -0.006f - y));
+        float lrx = rx + 0.012f, lry = h * 0.5f + 0.012f;
+        float lx = x / lrx, ly = (y - my) / lry;
+        float sdL = (Mathf.Sqrt(lx * lx + ly * ly) - 1f) * Mathf.Min(lrx, lry);
+        Color c = Color.Lerp(Cream, Mask, Cover(Mathf.Min(sdT, sdL)));
+
+        float nos = Cover(Mathf.Abs(ax - (0.004f + (0.04f - y) * 0.16f)) - 0.002f) * Cover(Mathf.Max(0.006f - y, y - 0.04f));
+        c = Color.Lerp(c, Mask * 0.35f, nos);
+
+        float ex = x / rx, ey = (y - my) / (h * 0.5f);
+        float sdM = (Mathf.Sqrt(ex * ex + ey * ey) - 1f) * Mathf.Min(rx, h * 0.5f);
+        Color inner = Color.Lerp(MouthRed * 0.35f, MouthRed, Mathf.Clamp01((top - y) / (h * 0.5f + 0.001f)));
+        float bottom = top - h;
+        float trx = rx * 0.66f, tr = h * 0.3f + 0.001f;
+        float tx = x / trx, ty = (y - (bottom + h * 0.26f)) / tr;
+        float tongue = Cover((Mathf.Sqrt(tx * tx + ty * ty) - 1f) * Mathf.Min(trx, tr)) * Mathf.Clamp01((open - 0.2f) * 5f);
+        inner = Color.Lerp(inner, Tongue, tongue);
+        return Color.Lerp(c, inner, Cover(sdM));
+    }
+
+    void PaintFace(Mesh m, float open)
+    {
+        if (m == null || face2D == null) return;
+        if (Mathf.Abs(open - shownOpen) < 0.01f) return;
+        shownOpen = open;
+        for (int i = 0; i < face2D.Length; i++)
+            faceCols[i] = i < faceFront ? FacePaint(face2D[i], open) : Fur;
+        m.colors = faceCols;
     }
 
     Mesh Torso()
     {
         System.Func<float, float> r = u =>
-            u < 0.3f ? Mathf.Lerp(0.14f, 0.13f, u / 0.3f)
-            : u < 0.75f ? Mathf.Lerp(0.13f, 0.19f, Mathf.SmoothStep(0f, 1f, (u - 0.3f) / 0.45f))
-            : Mathf.Lerp(0.19f, 0.06f, Mathf.Pow((u - 0.75f) / 0.25f, 1.5f));
+            u < 0.3f ? Mathf.Lerp(0.16f, 0.165f, u / 0.3f)
+            : u < 0.75f ? Mathf.Lerp(0.165f, 0.2f, Mathf.SmoothStep(0f, 1f, (u - 0.3f) / 0.45f))
+            : Mathf.Lerp(0.2f, 0.06f, Mathf.Pow((u - 0.75f) / 0.25f, 1.5f));
         return Lathe(0.42f, r, 1.1f, 0.85f, 18, 14, Fur, true, 0.02f);
     }
 
@@ -272,7 +419,7 @@ public class Final_Monkey : MonoBehaviour
                 if (pose == Pose.Ride) { p.shoulderR = new Vector3(-165f, 0f, 18f); p.elbowR = new Vector3(-30f, 0f, 0f); p.head = new Vector3(-20f, 0f, 0f); }
                 break;
             case Pose.Crouch:
-                p.hipsY = 0.36f;
+                p.hipsY = 0.32f;
                 p.spine = new Vector3(62f, 0f, 0f); p.chest = new Vector3(18f, 0f, 0f);
                 p.neck = new Vector3(-60f, 0f, 0f); p.head = new Vector3(-10f, 0f, 0f);
                 p.thighL = new Vector3(-105f, 0f, -16f); p.kneeL = new Vector3(135f, 0f, 0f); p.ankleL = new Vector3(-30f, 0f, 0f);
@@ -280,10 +427,10 @@ public class Final_Monkey : MonoBehaviour
                 p.shoulderR = p.shoulderL; p.elbowR = p.elbowL; p.wristR = p.wristL;
                 break;
             default:
-                p.hipsY = 0.47f;
+                p.hipsY = 0.38f;
                 p.spine = new Vector3(42f, 0f, 0f); p.chest = new Vector3(14f, 0f, 0f);
                 p.neck = new Vector3(-48f, 0f, 0f); p.head = new Vector3(-8f, 0f, 0f);
-                p.thighL = new Vector3(-48f, 0f, -12f); p.kneeL = new Vector3(78f, 0f, 0f); p.ankleL = new Vector3(-28f, 0f, 0f);
+                p.thighL = new Vector3(-48f, 0f, -16f); p.kneeL = new Vector3(78f, 0f, 0f); p.ankleL = new Vector3(-28f, 0f, 0f);
                 p.shoulderL = new Vector3(-28f, 0f, -10f); p.elbowL = new Vector3(-22f, 0f, 0f); p.wristL = new Vector3(15f, 0f, 0f);
                 p.shoulderR = p.shoulderL; p.elbowR = p.elbowL; p.wristR = p.wristL;
                 break;
@@ -350,5 +497,6 @@ public class Final_Monkey : MonoBehaviour
         if (!animate || hips == null) return;
         if (!Application.isPlaying) return;
         ApplyPose(Time.time);
+        PaintFace(faceMesh, MouthOpen(Time.time));
     }
 }

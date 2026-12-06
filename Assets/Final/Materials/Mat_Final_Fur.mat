@@ -33,15 +33,15 @@ Material:
     - _Spec1Exp: 80
     - _Spec2: 0.06
     - _Spec2Exp: 20
-    - _StrandStrength: 0.1
+    - _StrandStrength: 0.04
     - _Wrap: 0.5
     m_Colors:
-    - _BaseColor: {r: 0.78, g: 0.62, b: 0.47, a: 1}
+    - _BaseColor: {r: 0.84, g: 0.73, b: 0.6, a: 1}
     - _RimColor: {r: 1, g: 0.95, b: 0.85, a: 1}
     - _ScatterColor: {r: 0.9, g: 0.54999995, b: 0.34999996, a: 1}
     - _ShadowTint: {r: 0.62, g: 0.68, b: 0.8, a: 1}
-    - _SkinColor: {r: 0.32, g: 0.2, b: 0.13, a: 1}
+    - _SkinColor: {r: 1, g: 1, b: 1, a: 1}
     - _StrandScale: {r: 90, g: 260, b: 0, a: 0}
-    - _TipColor: {r: 0.84, g: 0.69, b: 0.54, a: 1}
+    - _TipColor: {r: 0.87, g: 0.77, b: 0.64, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
