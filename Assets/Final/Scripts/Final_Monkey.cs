@@ -49,33 +49,37 @@ public class Final_Monkey : MonoBehaviour
         root.SetParent(transform, false);
         root.localScale = Vector3.one * size;
 
-        hips = Joint("Hips", root, new Vector3(0f, 0.75f, 0f));
-        Part(hips, "Pelvis", Ellipsoid(new Vector3(0f, 0.02f, -0.01f), new Vector3(0.13f, 0.1f, 0.11f), Fur));
+        hips = Joint("Hips", root, new Vector3(0f, 0.6f, 0f));
+        Part(hips, "Pelvis", Ellipsoid(new Vector3(0f, 0.0f, -0.02f), new Vector3(0.15f, 0.12f, 0.13f), Fur));
 
-        spine = Joint("Spine", hips, new Vector3(0f, 0.05f, 0f));
+        spine = Joint("Spine", hips, new Vector3(0f, 0.04f, 0f));
         Part(spine, "Torso", Torso());
 
-        chest = Joint("Chest", spine, new Vector3(0f, 0.38f, 0f));
-        neck = Joint("Neck", chest, new Vector3(0f, 0.08f, 0.01f));
-        Part(neck, "NeckMesh", Limb(0.06f, 0.07f, 0.065f, 0f, Fur, true));
-        head = Joint("Head", neck, new Vector3(0f, 0.05f, 0.02f));
+        chest = Joint("Chest", spine, new Vector3(0f, 0.34f, 0f));
+        Part(chest, "ShoulderHump", Combine(new List<Mesh>
+        {
+            Ellipsoid(new Vector3(0f, 0.02f, -0.02f), new Vector3(0.22f, 0.13f, 0.15f), Fur),
+            Ellipsoid(new Vector3(0f, 0.09f, 0.0f), new Vector3(0.12f, 0.09f, 0.12f), Fur),
+        }, "MonkeyHump"));
+        neck = Joint("Neck", chest, new Vector3(0f, 0.1f, 0.1f));
+        head = Joint("Head", neck, new Vector3(0f, 0.03f, 0.07f));
         BuildHead(head);
 
         for (int s = 0; s < 2; s++)
         {
             float x = s == 0 ? -1f : 1f;
-            shoulder[s] = Joint(s == 0 ? "ShoulderL" : "ShoulderR", chest, new Vector3(x * 0.15f, 0.03f, 0f));
-            Part(shoulder[s], "UpperArm", Limb(0.42f, 0.058f, 0.045f, 0.008f, Fur, false));
-            elbow[s] = Joint("Elbow", shoulder[s], new Vector3(0f, -0.42f, 0f));
-            Part(elbow[s], "Forearm", Limb(0.4f, 0.046f, 0.034f, 0.006f, Fur, false));
-            wrist[s] = Joint("Wrist", elbow[s], new Vector3(0f, -0.4f, 0f));
+            shoulder[s] = Joint(s == 0 ? "ShoulderL" : "ShoulderR", chest, new Vector3(x * 0.18f, 0.0f, 0f));
+            Part(shoulder[s], "UpperArm", Limb(0.46f, 0.075f, 0.058f, 0.012f, Fur, false));
+            elbow[s] = Joint("Elbow", shoulder[s], new Vector3(0f, -0.46f, 0f));
+            Part(elbow[s], "Forearm", Limb(0.44f, 0.058f, 0.044f, 0.01f, Fur, false));
+            wrist[s] = Joint("Wrist", elbow[s], new Vector3(0f, -0.44f, 0f));
             Part(wrist[s], "Hand", Hand(x));
 
-            thigh[s] = Joint(s == 0 ? "ThighL" : "ThighR", hips, new Vector3(x * 0.075f, -0.02f, 0f));
-            Part(thigh[s], "Thigh", Limb(0.36f, 0.075f, 0.052f, 0.01f, Fur, false));
-            knee[s] = Joint("Knee", thigh[s], new Vector3(0f, -0.36f, 0f));
-            Part(knee[s], "Shin", Limb(0.34f, 0.052f, 0.036f, 0.008f, Fur, false));
-            ankle[s] = Joint("Ankle", knee[s], new Vector3(0f, -0.34f, 0f));
+            thigh[s] = Joint(s == 0 ? "ThighL" : "ThighR", hips, new Vector3(x * 0.09f, -0.03f, 0f));
+            Part(thigh[s], "Thigh", Limb(0.3f, 0.09f, 0.062f, 0.012f, Fur, false));
+            knee[s] = Joint("Knee", thigh[s], new Vector3(0f, -0.3f, 0f));
+            Part(knee[s], "Shin", Limb(0.28f, 0.062f, 0.042f, 0.008f, Fur, false));
+            ankle[s] = Joint("Ankle", knee[s], new Vector3(0f, -0.28f, 0f));
             Part(ankle[s], "Foot", Foot());
         }
 
@@ -107,16 +111,16 @@ public class Final_Monkey : MonoBehaviour
     {
         var parts = new List<Mesh>
         {
-            Ellipsoid(new Vector3(0f, 0.08f, 0f), new Vector3(0.105f, 0.11f, 0.105f), Fur),
-            Ellipsoid(new Vector3(0f, 0.06f, 0.06f), new Vector3(0.058f, 0.07f, 0.055f), Skin),
-            Ellipsoid(new Vector3(0f, 0.095f, 0.078f), new Vector3(0.05f, 0.012f, 0.03f), Skin),
-            Ellipsoid(new Vector3(0f, 0.03f, 0.1f), new Vector3(0.042f, 0.034f, 0.035f), Skin),
-            Ellipsoid(new Vector3(0f, 0.012f, 0.088f), new Vector3(0.03f, 0.012f, 0.03f), Skin),
-            Ellipsoid(new Vector3(-0.025f, 0.078f, 0.1f), Vector3.one * 0.0105f, Eye),
-            Ellipsoid(new Vector3(0.025f, 0.078f, 0.1f), Vector3.one * 0.0105f, Eye),
-            Ellipsoid(new Vector3(-0.1f, 0.075f, 0f), new Vector3(0.012f, 0.025f, 0.022f), Skin),
-            Ellipsoid(new Vector3(0.1f, 0.075f, 0f), new Vector3(0.012f, 0.025f, 0.022f), Skin),
-            Ellipsoid(new Vector3(0f, 0.065f, 0.035f), new Vector3(0.112f, 0.1f, 0.06f), Fur),
+            Ellipsoid(new Vector3(0f, 0.07f, -0.01f), new Vector3(0.11f, 0.1f, 0.11f), Fur),
+            Ellipsoid(new Vector3(0f, 0.045f, 0.06f), new Vector3(0.08f, 0.075f, 0.06f), Skin),
+            Ellipsoid(new Vector3(0f, 0.0f, 0.115f), new Vector3(0.058f, 0.05f, 0.065f), Skin),
+            Ellipsoid(new Vector3(0f, -0.035f, 0.11f), new Vector3(0.048f, 0.022f, 0.052f), Skin),
+            Ellipsoid(new Vector3(0f, 0.1f, 0.07f), new Vector3(0.08f, 0.028f, 0.045f), Fur),
+            Ellipsoid(new Vector3(-0.032f, 0.07f, 0.112f), Vector3.one * 0.012f, Eye),
+            Ellipsoid(new Vector3(0.032f, 0.07f, 0.112f), Vector3.one * 0.012f, Eye),
+            Ellipsoid(new Vector3(-0.105f, 0.06f, 0.0f), new Vector3(0.015f, 0.028f, 0.024f), Skin),
+            Ellipsoid(new Vector3(0.105f, 0.06f, 0.0f), new Vector3(0.015f, 0.028f, 0.024f), Skin),
+            Ellipsoid(new Vector3(0f, 0.03f, 0.02f), new Vector3(0.125f, 0.1f, 0.075f), Fur),
         };
         Part(h, "HeadMesh", Combine(parts, "MonkeyHead"));
     }
@@ -124,13 +128,10 @@ public class Final_Monkey : MonoBehaviour
     Mesh Torso()
     {
         System.Func<float, float> r = u =>
-        {
-            float w = u < 0.35f ? Mathf.Lerp(0.125f, 0.112f, u / 0.35f)
-                : u < 0.78f ? Mathf.Lerp(0.112f, 0.15f, Mathf.SmoothStep(0f, 1f, (u - 0.35f) / 0.43f))
-                : Mathf.Lerp(0.15f, 0.02f, Mathf.Pow((u - 0.78f) / 0.22f, 1.4f));
-            return w;
-        };
-        return Lathe(0.46f, r, 1.05f, 0.82f, 18, 14, Fur, true, 0.015f);
+            u < 0.3f ? Mathf.Lerp(0.14f, 0.13f, u / 0.3f)
+            : u < 0.75f ? Mathf.Lerp(0.13f, 0.19f, Mathf.SmoothStep(0f, 1f, (u - 0.3f) / 0.45f))
+            : Mathf.Lerp(0.19f, 0.06f, Mathf.Pow((u - 0.75f) / 0.25f, 1.5f));
+        return Lathe(0.42f, r, 1.1f, 0.85f, 18, 14, Fur, true, 0.02f);
     }
 
     Mesh Limb(float len, float r0, float r1, float bulge, Color col, bool up)
@@ -157,9 +158,9 @@ public class Final_Monkey : MonoBehaviour
     {
         var parts = new List<Mesh>
         {
-            Ellipsoid(new Vector3(0f, -0.06f, 0.005f), new Vector3(0.035f, 0.065f, 0.022f), new Color(0.9f, 0.85f, 0.8f, 0.4f)),
-            Ellipsoid(new Vector3(0f, -0.15f, 0.012f), new Vector3(0.03f, 0.05f, 0.018f), new Color(1f, 1f, 1f, 0.15f)),
-            Ellipsoid(new Vector3(side * 0.03f, -0.07f, 0.02f), new Vector3(0.012f, 0.03f, 0.012f), new Color(1f, 1f, 1f, 0.15f)),
+            Ellipsoid(new Vector3(0f, -0.065f, 0.005f), new Vector3(0.045f, 0.075f, 0.03f), Skin),
+            Ellipsoid(new Vector3(0f, -0.16f, 0.015f), new Vector3(0.038f, 0.06f, 0.024f), Skin),
+            Ellipsoid(new Vector3(side * 0.04f, -0.08f, 0.025f), new Vector3(0.015f, 0.035f, 0.015f), Skin),
         };
         return Combine(parts, "MonkeyHand");
     }
@@ -168,8 +169,8 @@ public class Final_Monkey : MonoBehaviour
     {
         var parts = new List<Mesh>
         {
-            Ellipsoid(new Vector3(0f, -0.02f, 0.05f), new Vector3(0.04f, 0.03f, 0.1f), new Color(0.9f, 0.85f, 0.8f, 0.5f)),
-            Ellipsoid(new Vector3(0f, -0.03f, 0.13f), new Vector3(0.035f, 0.02f, 0.05f), new Color(1f, 1f, 1f, 0.15f)),
+            Ellipsoid(new Vector3(0f, -0.025f, 0.05f), new Vector3(0.05f, 0.035f, 0.11f), Skin),
+            Ellipsoid(new Vector3(0f, -0.035f, 0.14f), new Vector3(0.045f, 0.025f, 0.06f), Skin),
         };
         return Combine(parts, "MonkeyFoot");
     }
@@ -262,28 +263,28 @@ public class Final_Monkey : MonoBehaviour
         {
             case Pose.Sit:
             case Pose.Ride:
-                p.hipsY = 0.13f;
-                p.spine = new Vector3(8f, 0f, 0f); p.chest = new Vector3(6f, 0f, 0f);
-                p.neck = new Vector3(-8f, 0f, 0f); p.head = new Vector3(-4f, 0f, 0f);
-                p.thighL = new Vector3(-82f, 0f, -18f); p.kneeL = new Vector3(105f, 0f, 0f); p.ankleL = new Vector3(-20f, 0f, 0f);
-                p.shoulderL = new Vector3(-22f, 0f, 6f); p.elbowL = new Vector3(-72f, 0f, 0f); p.wristL = new Vector3(-15f, 0f, 0f);
+                p.hipsY = 0.12f;
+                p.spine = new Vector3(32f, 0f, 0f); p.chest = new Vector3(22f, 0f, 0f);
+                p.neck = new Vector3(-45f, 0f, 0f); p.head = new Vector3(0f, 0f, 0f);
+                p.thighL = new Vector3(-62f, 0f, -14f); p.kneeL = new Vector3(135f, 0f, 0f); p.ankleL = new Vector3(-55f, 0f, 0f);
+                p.shoulderL = new Vector3(-42f, 0f, 12f); p.elbowL = new Vector3(-55f, 0f, 0f); p.wristL = new Vector3(-10f, 0f, 0f);
                 p.shoulderR = p.shoulderL; p.elbowR = p.elbowL; p.wristR = p.wristL;
-                if (pose == Pose.Ride) { p.shoulderR = new Vector3(-160f, 0f, 20f); p.elbowR = new Vector3(-35f, 0f, 0f); }
+                if (pose == Pose.Ride) { p.shoulderR = new Vector3(-165f, 0f, 18f); p.elbowR = new Vector3(-30f, 0f, 0f); p.head = new Vector3(-20f, 0f, 0f); }
                 break;
             case Pose.Crouch:
-                p.hipsY = 0.4f;
-                p.spine = new Vector3(55f, 0f, 0f); p.chest = new Vector3(15f, 0f, 0f);
-                p.neck = new Vector3(-45f, 0f, 0f); p.head = new Vector3(-20f, 0f, 0f);
-                p.thighL = new Vector3(-115f, 0f, -14f); p.kneeL = new Vector3(140f, 0f, 0f); p.ankleL = new Vector3(-25f, 0f, 0f);
-                p.shoulderL = new Vector3(-55f, 0f, -6f); p.elbowL = new Vector3(-15f, 0f, 0f); p.wristL = new Vector3(20f, 0f, 0f);
+                p.hipsY = 0.36f;
+                p.spine = new Vector3(62f, 0f, 0f); p.chest = new Vector3(18f, 0f, 0f);
+                p.neck = new Vector3(-60f, 0f, 0f); p.head = new Vector3(-10f, 0f, 0f);
+                p.thighL = new Vector3(-105f, 0f, -16f); p.kneeL = new Vector3(135f, 0f, 0f); p.ankleL = new Vector3(-30f, 0f, 0f);
+                p.shoulderL = new Vector3(-70f, 0f, -4f); p.elbowL = new Vector3(-20f, 0f, 0f); p.wristL = new Vector3(25f, 0f, 0f);
                 p.shoulderR = p.shoulderL; p.elbowR = p.elbowL; p.wristR = p.wristL;
                 break;
             default:
-                p.hipsY = 0.72f;
-                p.spine = new Vector3(18f, 0f, 0f); p.chest = new Vector3(6f, 0f, 0f);
-                p.neck = new Vector3(-20f, 0f, 0f); p.head = new Vector3(-6f, 0f, 0f);
-                p.thighL = new Vector3(-14f, 0f, -5f); p.kneeL = new Vector3(22f, 0f, 0f); p.ankleL = new Vector3(-8f, 0f, 0f);
-                p.shoulderL = new Vector3(-12f, 0f, -8f); p.elbowL = new Vector3(-18f, 0f, 0f); p.wristL = new Vector3(0f, 0f, 0f);
+                p.hipsY = 0.47f;
+                p.spine = new Vector3(42f, 0f, 0f); p.chest = new Vector3(14f, 0f, 0f);
+                p.neck = new Vector3(-48f, 0f, 0f); p.head = new Vector3(-8f, 0f, 0f);
+                p.thighL = new Vector3(-48f, 0f, -12f); p.kneeL = new Vector3(78f, 0f, 0f); p.ankleL = new Vector3(-28f, 0f, 0f);
+                p.shoulderL = new Vector3(-28f, 0f, -10f); p.elbowL = new Vector3(-22f, 0f, 0f); p.wristL = new Vector3(15f, 0f, 0f);
                 p.shoulderR = p.shoulderL; p.elbowR = p.elbowL; p.wristR = p.wristL;
                 break;
         }
