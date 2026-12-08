@@ -7610,7 +7610,7 @@ MonoBehaviour:
     m_Bits: 1
   m_VolumeTrigger: {fileID: 0}
   m_VolumeFrameworkUpdateModeOption: 2
-  m_RenderPostProcessing: 1
+  m_RenderPostProcessing: 0
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
   m_StopNaN: 0
@@ -44059,15 +44059,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 460042, guid: feaee6661c9f6b74ca58f5bd83095947, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -0.65961266
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 460042, guid: feaee6661c9f6b74ca58f5bd83095947, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0.8571757
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 460042, guid: feaee6661c9f6b74ca58f5bd83095947, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.42212343
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 460042, guid: feaee6661c9f6b74ca58f5bd83095947, type: 3}
       propertyPath: m_LocalRotation.w
