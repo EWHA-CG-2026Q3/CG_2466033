@@ -96,7 +96,7 @@ Shader "Final/Fur"
                 float terminator = saturate(1.0 - abs(ndl) * 2.5) * fur;
                 float3 diffuse = albedo * wrap + albedo * _ScatterColor.rgb * terminator * 0.25;
 
-                float3 H = normalize(L + V);
+                float3 H = Final_Normalize(L + V);
                 float3 spec;
                 if (fur > 0.5)
                 {
@@ -118,7 +118,7 @@ Shader "Final/Fur"
 
             float4 frag(Varyings i) : SV_Target
             {
-                float3 N = normalize(i.normalWS);
+                float3 N = Final_Normalize(i.normalWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 float fur = i.color.a;
 
@@ -183,7 +183,7 @@ Shader "Final/Fur"
                 float3 posWS = TransformObjectToWorld(v.positionOS);
                 float3 nWS = TransformObjectToWorldNormal(v.normalOS);
             #if _CASTING_PUNCTUAL_LIGHT_SHADOW
-                float3 lightDir = normalize(_LightPosition - posWS);
+                float3 lightDir = Final_Normalize(_LightPosition - posWS);
             #else
                 float3 lightDir = _LightDirection;
             #endif
@@ -231,7 +231,7 @@ Shader "Final/Fur"
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 return o;
             }
-            half4 frag(V2F i) : SV_Target { return half4(normalize(i.normalWS), 0); }
+            half4 frag(V2F i) : SV_Target { return half4(Final_Normalize(i.normalWS), 0); }
             ENDHLSL
         }
     }

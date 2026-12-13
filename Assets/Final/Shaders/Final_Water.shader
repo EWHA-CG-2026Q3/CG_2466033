@@ -101,7 +101,7 @@ Shader "Final/Water"
                 float2 uv1 = uv / tiling - flow * ph1 * 0.6 + 0.37;
                 float3 n0 = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv0), _NormalStrength);
                 float3 n1 = UnpackNormalScale(SAMPLE_TEXTURE2D(_NormalMap, sampler_NormalMap, uv1), _NormalStrength);
-                return normalize(lerp(n0, n1, w));
+                return Final_Normalize(lerp(n0, n1, w));
             }
 
             float4 frag(Varyings i) : SV_Target
@@ -109,8 +109,8 @@ Shader "Final/Water"
                 float flowLen = length(i.flow);
                 float3 tn1 = FlowNormal(i.uv, i.flow, _NormalTiling, _FlowSpeed, 0.0);
                 float3 tn2 = FlowNormal(i.uv * 2.7 + 13.1, i.flow * 1.3, _NormalTiling, _FlowSpeed * 1.4, 0.25);
-                float3 tn = normalize(float3(tn1.xy + tn2.xy, tn1.z * tn2.z));
-                float3 N = normalize(float3(tn.x, tn.z, tn.y));
+                float3 tn = Final_Normalize(float3(tn1.xy + tn2.xy, tn1.z * tn2.z));
+                float3 N = Final_Normalize(float3(tn.x, tn.z, tn.y));
 
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 float2 screenUV = i.screenPos.xy / i.screenPos.w;
@@ -135,14 +135,14 @@ Shader "Final/Water"
                 float3 scatter = waterCol * (ambient + mainLight.color * hl * lerp(0.35, 1.0, shadow));
                 float3 under = lerp(scatter, sceneCol, trans);
 
-                float3 Nf = normalize(lerp(N, float3(0, 1, 0), 0.65));
+                float3 Nf = Final_Normalize(lerp(N, float3(0, 1, 0), 0.65));
                 float NdotV = saturate(dot(Nf, V));
                 float F = _F0 + (1.0 - _F0) * pow(1.0 - NdotV, 5.0);
-                float3 R = reflect(-V, normalize(lerp(N, float3(0, 1, 0), 0.95)));
+                float3 R = reflect(-V, Final_Normalize(lerp(N, float3(0, 1, 0), 0.95)));
                 R.y = abs(R.y);
                 float3 refl = GlossyEnvironmentReflection(R, i.positionWS, 1.0 - _Smoothness, 1.0, screenUV) * _ReflectionStrength;
 
-                float3 H = normalize(L + V);
+                float3 H = Final_Normalize(L + V);
                 float spec = pow(saturate(dot(N, H)), _Shininess) * shadow * 4.0;
 
                 float3 color = lerp(under, refl, F) + _SpecColor.rgb * mainLight.color * spec;

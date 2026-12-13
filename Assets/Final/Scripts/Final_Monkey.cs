@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// [기말] 변환: 관절 계층(엉덩이→척추→가슴→어깨→팔꿈치→손목) 회전으로 자세·애니메이션
+// [중간] ④ 변환: 관절 계층(엉덩이→척추→가슴→어깨→팔꿈치→손목) 회전으로 자세·애니메이션
 [ExecuteAlways]
 public class Final_Monkey : MonoBehaviour
 {
@@ -510,9 +510,9 @@ public class Final_Monkey : MonoBehaviour
         else if (motion == Motion.Run)
         {
             float sn = Mathf.Sin(gait), sr = Mathf.Sin(gait + 0.5f);
-            p.hipsY += Mathf.Abs(Mathf.Cos(gait)) * 0.05f;
-            p.spine.x += Mathf.Sin(gait * 2f) * 5f;
-            p.neck.x -= 6f;
+            p.hipsY += 0.06f + Mathf.Abs(Mathf.Cos(gait)) * 0.05f;
+            p.spine.x += Mathf.Sin(gait * 2f) * 5f - 14f;
+            p.neck.x += 8f;
             p.shoulderL.x += 12f - sn * 28f; p.shoulderR.x += 12f - sr * 28f;
             p.elbowL.x -= Mathf.Max(0f, -sn) * 35f; p.elbowR.x -= Mathf.Max(0f, -sr) * 35f;
             tL.x = Mathf.Sin(gait + 0.2f) * 32f; tR.x = Mathf.Sin(gait + 0.6f) * 32f;
@@ -560,6 +560,54 @@ public class Final_Monkey : MonoBehaviour
         knee[1].localRotation = Quaternion.Euler(Mirror(p.kneeL + kR));
         ankle[0].localRotation = Quaternion.Euler(p.ankleL);
         ankle[1].localRotation = Quaternion.Euler(Mirror(p.ankleL));
+
+        if (motion != Motion.None)
+            for (int i = 0; i < 2; i++)
+            {
+                float x = i == 0 ? -1f : 1f;
+                float raise = motion == Motion.Run ? Mathf.Max(0f, Mathf.Cos(gait + i * 0.5f)) * 0.14f : 0f;
+                Plant(thigh[i], knee[i], ankle[i], 0.24f, 0.22f, 0.065f, 0.19f, transform.forward + transform.right * x * 0.3f);
+                Plant(shoulder[i], elbow[i], wrist[i], 0.46f, 0.44f, 0.075f + raise, 0.21f, transform.right * x * 0.8f - transform.forward * 0.6f);
+            }
+    }
+
+    // [중간] ④ 변환: 손·발이 땅에 닿으면 코사인 법칙으로 팔꿈치·무릎 각도를 구해 굽힘
+    void Plant(Transform upper, Transform lower, Transform end, float a, float b, float minHeight, float tip, Vector3 bendDir)
+    {
+        float k = size * transform.lossyScale.y;
+        float ground = GroundHeight(end.position);
+        float low = ground + minHeight * k;
+        a *= k; b *= k;
+
+        if (end.position.y < low)
+        {
+            Vector3 s = upper.position, target = end.position;
+            target.y = low;
+            Vector3 d = target - s;
+            float dist = Mathf.Clamp(d.magnitude, Mathf.Abs(a - b) + 0.02f, (a + b) * 0.995f);
+            d.Normalize();
+            float cos = Mathf.Clamp((a * a + dist * dist - b * b) / (2f * a * dist), -1f, 1f);
+            Vector3 side = Vector3.ProjectOnPlane(bendDir, d).normalized;
+            Vector3 joint = s + (d * cos + side * Mathf.Sqrt(1f - cos * cos)) * a;
+            upper.rotation = Quaternion.FromToRotation(lower.position - s, joint - s) * upper.rotation;
+            lower.rotation = Quaternion.FromToRotation(end.position - lower.position, s + d * dist - lower.position) * lower.rotation;
+        }
+
+        bool hand = end == wrist[0] || end == wrist[1];
+        Vector3 dir = hand ? -end.up : end.forward;
+        float down = Mathf.Clamp((end.position.y - ground - 0.04f * k) / (tip * k), 0f, 1f);
+        if (-dir.y <= down) return;
+        Vector3 flat = Vector3.ProjectOnPlane(dir, Vector3.up).normalized * 0.5f + transform.forward;
+        Vector3 want = flat.normalized * Mathf.Sqrt(1f - down * down) + Vector3.down * down;
+        end.rotation = Quaternion.FromToRotation(dir, want) * end.rotation;
+    }
+
+    float GroundHeight(Vector3 p)
+    {
+        RaycastHit hit;
+        float y = transform.position.y;
+        if (Physics.Raycast(new Vector3(p.x, y + 0.6f, p.z), Vector3.down, out hit, 1.2f) && Mathf.Abs(hit.point.y - y) < 0.2f) return hit.point.y;
+        return y;
     }
 
     void Update()

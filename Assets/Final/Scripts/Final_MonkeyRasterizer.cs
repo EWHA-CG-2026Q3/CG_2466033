@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections.Generic;
 
+// [중간] 추가 요소 ② 래스터화: 정점마다 다른 색을 무게중심 좌표로 보간해 삼각형을 채움
 [ExecuteAlways]
 public class Final_MonkeyRasterizer : MonoBehaviour
 {
@@ -10,6 +11,7 @@ public class Final_MonkeyRasterizer : MonoBehaviour
     public float paintingHeight = 1.8f;
     public float frameWidth = 0.12f;
     public float frameDepth = 0.10f;
+    [Range(0f, 1f)] public float vertexShade = 0.45f;
 
     [Header("Placement")]
     public bool faceForward = true;
@@ -280,9 +282,24 @@ public class Final_MonkeyRasterizer : MonoBehaviour
                 points[0],
                 points[i],
                 points[i + 1],
-                color
+                VertexColor(color, points[0], 0),
+                VertexColor(color, points[i], i),
+                VertexColor(color, points[i + 1], i + 1)
             );
         }
+    }
+
+    Color VertexColor(Color baseColor, Vector2 point, int index)
+    {
+        float height = Mathf.Clamp01(point.y / resolution);
+        float side = Mathf.Clamp01(point.x / resolution);
+        float light = (height - 0.5f) * 0.9f + (index % 2 == 0 ? 0.22f : -0.22f);
+        Color warm = Color.Lerp(baseColor, new Color(1f, 0.86f, 0.5f), 0.45f * side);
+        Color cool = Color.Lerp(baseColor, new Color(0.05f, 0.16f, 0.24f), 0.6f);
+        Color target = light >= 0f ? warm * 1.25f : cool;
+        Color c = Color.Lerp(baseColor, target, Mathf.Abs(light) * 1.6f * vertexShade);
+        c.a = 1f;
+        return c;
     }
 
     void FillTriangle(
@@ -290,7 +307,9 @@ public class Final_MonkeyRasterizer : MonoBehaviour
         Vector2 a,
         Vector2 b,
         Vector2 c,
-        Color color)
+        Color colorA,
+        Color colorB,
+        Color colorC)
     {
         int minX = Mathf.Clamp(
             Mathf.FloorToInt(Mathf.Min(a.x, Mathf.Min(b.x, c.x))),
@@ -318,18 +337,21 @@ public class Final_MonkeyRasterizer : MonoBehaviour
             {
                 Vector2 p = new Vector2(x + 0.5f, y + 0.5f);
 
-                if (IsInsideTriangle(p, a, b, c))
-                    pixels[y * resolution + x] = color;
+                Vector3 w;
+                if (Barycentric(p, a, b, c, out w))
+                    pixels[y * resolution + x] = colorA * w.x + colorB * w.y + colorC * w.z;
             }
         }
     }
 
-    bool IsInsideTriangle(
+    bool Barycentric(
         Vector2 p,
         Vector2 a,
         Vector2 b,
-        Vector2 c)
+        Vector2 c,
+        out Vector3 w)
     {
+        w = Vector3.zero;
         float denominator =
             (b.y - c.y) * (a.x - c.x) +
             (c.x - b.x) * (a.y - c.y);
@@ -346,6 +368,7 @@ public class Final_MonkeyRasterizer : MonoBehaviour
              (a.x - c.x) * (p.y - c.y)) / denominator;
 
         float w3 = 1f - w1 - w2;
+        w = new Vector3(w1, w2, w3);
 
         return w1 >= -0.00001f &&
                w2 >= -0.00001f &&

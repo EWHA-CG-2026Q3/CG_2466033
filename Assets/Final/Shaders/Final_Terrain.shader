@@ -110,7 +110,7 @@ Shader "Final/Terrain"
             float3 TriWeights(float3 n)
             {
                 float3 w = pow(abs(n), 4.0);
-                return w / (w.x + w.y + w.z);
+                return w / max(w.x + w.y + w.z, 1e-5);
             }
 
             float4 SampleTri(TEXTURE2D_PARAM(tex, smp), float3 p, float3 w)
@@ -128,13 +128,13 @@ Shader "Final/Terrain"
                 float3 nx = float3(n.x, tx.y + n.y, tx.x + n.z);
                 float3 ny = float3(ty.x + n.x, n.y, ty.y + n.z);
                 float3 nz = float3(tz.x + n.x, tz.y + n.y, n.z);
-                return normalize(nx * w.x + ny * w.y + nz * w.z);
+                return Final_Normalize(nx * w.x + ny * w.y + nz * w.z);
             }
 
             float3 NormalTop(TEXTURE2D_PARAM(tex, smp), float2 uv, float3 n)
             {
                 float3 t = UnpackNormalScale(SAMPLE_TEXTURE2D(tex, smp, uv), _NormalStrength);
-                return normalize(float3(t.x + n.x, n.y, t.y + n.z));
+                return Final_Normalize(float3(t.x + n.x, n.y, t.y + n.z));
             }
 
             float3 ShadeTerrain(Light light, float3 N, float3 V, float3 albedo, float wet)
@@ -144,7 +144,7 @@ Shader "Final/Terrain"
                 float hl = dot(N, L) * 0.5 + 0.5;
                 float diffuse = hl * hl;
                 float3 lit = albedo * diffuse * _LightTint.rgb;
-                float3 H = normalize(L + V);
+                float3 H = Final_Normalize(L + V);
                 float shin = lerp(_DryShininess, _WetShininess, wet);
                 float spec = pow(saturate(dot(N, H)), shin) * lerp(0.04, 0.9, wet) * step(0, dot(N, L));
                 return (lit + _SpecColor.rgb * spec) * light.color * atten;
@@ -152,7 +152,7 @@ Shader "Final/Terrain"
 
             float4 frag(Varyings i) : SV_Target
             {
-                float3 Ng = normalize(i.normalWS);
+                float3 Ng = Final_Normalize(i.normalWS);
                 float3 p = i.positionWS;
                 float3 w = TriWeights(Ng);
 
@@ -187,9 +187,9 @@ Shader "Final/Terrain"
                 float3 nGround = lerp(NormalTop(TEXTURE2D_ARGS(_GrassNormal, sampler_GrassMap), uvG, Ng),
                                       NormalTop(TEXTURE2D_ARGS(_DirtNormal, sampler_GrassMap), uvD, Ng), dirtW);
                 float3 nRock = NormalTri(TEXTURE2D_ARGS(_RockNormal, sampler_GrassMap), pR, Ng, w);
-                float3 N = normalize(lerp(nGround, nRock, rock));
-                N = normalize(lerp(N, NormalTop(TEXTURE2D_ARGS(_MossNormal, sampler_GrassMap), uvM, Ng), moss * 0.6));
-                N = normalize(lerp(N, Ng, wet * 0.5));
+                float3 N = Final_Normalize(lerp(nGround, nRock, rock));
+                N = Final_Normalize(lerp(N, NormalTop(TEXTURE2D_ARGS(_MossNormal, sampler_GrassMap), uvM, Ng), moss * 0.6));
+                N = Final_Normalize(lerp(N, Ng, wet * 0.5));
 
                 ApplyDecalToBaseColorAndNormal(i.positionCS, albedo, N);
 
@@ -243,7 +243,7 @@ Shader "Final/Terrain"
                 float3 posWS = TransformObjectToWorld(v.positionOS);
                 float3 nWS = TransformObjectToWorldNormal(v.normalOS);
             #if _CASTING_PUNCTUAL_LIGHT_SHADOW
-                float3 lightDir = normalize(_LightPosition - posWS);
+                float3 lightDir = Final_Normalize(_LightPosition - posWS);
             #else
                 float3 lightDir = _LightDirection;
             #endif
@@ -288,7 +288,7 @@ Shader "Final/Terrain"
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 return o;
             }
-            half4 frag(V2F i) : SV_Target { return half4(normalize(i.normalWS), 0); }
+            half4 frag(V2F i) : SV_Target { return half4(Final_Normalize(i.normalWS), 0); }
             ENDHLSL
         }
     }

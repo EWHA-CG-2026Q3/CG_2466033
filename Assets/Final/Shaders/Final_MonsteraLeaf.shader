@@ -103,10 +103,10 @@ Shader "Mid/MonsteraLeaf"
 
                 Light mainLight = GetMainLight();
 
-                float3 N = normalize(input.normalWS);
-                float3 V = normalize(GetWorldSpaceViewDir(input.positionWS));
-                float3 L = normalize(mainLight.direction);
-                float3 H = normalize(L + V);
+                float3 N = SafeNormalize(input.normalWS);
+                float3 V = SafeNormalize(GetWorldSpaceViewDir(input.positionWS));
+                float3 L = SafeNormalize(mainLight.direction);
+                float3 H = SafeNormalize(L + V);
 
                 float specular = pow(
                     saturate(dot(N, H)),

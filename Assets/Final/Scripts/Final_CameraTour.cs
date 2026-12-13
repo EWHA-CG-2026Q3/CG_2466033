@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Splines;
 
-// [기말] 곡선 경로 카메라: Spline 위치 + 구간마다 바라볼 대상을 부드럽게 넘겨 가며 요구 항목을 차례로 보여 줌
+// [기말] ⑥ 카메라 경로: Spline 위치 + 구간마다 바라볼 대상을 부드럽게 넘겨 가며 요구 항목을 차례로 보여 줌
 public class Final_CameraTour : MonoBehaviour
 {
     [System.Serializable]

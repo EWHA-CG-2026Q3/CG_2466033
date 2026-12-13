@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// [중간] 변환: 액자 흔들림(Pivot) → 무리 회전(Swarm) → 반딧불 한 마리의 날갯짓(Fly) 3단계 계층
+// [중간] ④ 변환: 액자 흔들림(Pivot) → 무리 회전(Swarm) → 반딧불 한 마리의 날갯짓(Fly) 3단계 계층
 public class Final_OrbitLight : MonoBehaviour
 {
     public int lightCount = 12;

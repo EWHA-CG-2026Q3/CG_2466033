@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+// [중간] ① 반복문 메시: 줄기 고리와 잎 정점을 반복문으로 만든 바나나 나무
 [ExecuteAlways]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class Final_BananaTreeMesh : MonoBehaviour

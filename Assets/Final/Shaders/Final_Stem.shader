@@ -105,14 +105,14 @@ Shader "Final/Stem"
                 float3 L = light.direction;
                 float atten = light.distanceAttenuation * light.shadowAttenuation;
                 float wrap = saturate((dot(N, L) + _Wrap) / (1.0 + _Wrap));
-                float3 H = normalize(L + V);
+                float3 H = Final_Normalize(L + V);
                 float spec = pow(saturate(dot(N, H)), _Shininess);
                 return (albedo * wrap + _SpecColor.rgb * spec * 0.5) * light.color * atten;
             }
 
             float4 frag(Varyings i) : SV_Target
             {
-                float3 N = normalize(i.normalWS);
+                float3 N = Final_Normalize(i.normalWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
                 float y = i.positionOS.y;
                 float ang = atan2(i.positionOS.z, i.positionOS.x);
@@ -137,7 +137,7 @@ Shader "Final/Stem"
                     albedo += ring * 0.08;
                     float slope = sign(d) * band * _NodeBump;
                     float3 up = TransformObjectToWorldDir(float3(0, 1, 0));
-                    N = normalize(N - up * slope * 0.6);
+                    N = Final_Normalize(N - up * slope * 0.6);
                 }
 
                 InputData inputData = Final_MakeInputData(i.positionWS, N, i.positionCS);
@@ -192,7 +192,7 @@ Shader "Final/Stem"
                 float3 posWS = WindPositionWS(v);
                 float3 nWS = TransformObjectToWorldNormal(v.normalOS);
             #if _CASTING_PUNCTUAL_LIGHT_SHADOW
-                float3 lightDir = normalize(_LightPosition - posWS);
+                float3 lightDir = Final_Normalize(_LightPosition - posWS);
             #else
                 float3 lightDir = _LightDirection;
             #endif
@@ -240,7 +240,7 @@ Shader "Final/Stem"
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
                 return o;
             }
-            half4 frag(V2F i) : SV_Target { return half4(normalize(i.normalWS), 0); }
+            half4 frag(V2F i) : SV_Target { return half4(Final_Normalize(i.normalWS), 0); }
             ENDHLSL
         }
     }

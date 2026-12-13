@@ -70,7 +70,7 @@ Shader "Final/Waterfall"
 
             float4 frag(Varyings i, bool isFront : SV_IsFrontFace) : SV_Target
             {
-                float3 N = normalize(i.normalWS) * (isFront ? 1.0 : -1.0);
+                float3 N = Final_Normalize(i.normalWS) * (isFront ? 1.0 : -1.0);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
 
                 float accel = i.uv.y * i.uv.y * 0.6 + i.uv.y;
@@ -86,7 +86,7 @@ Shader "Final/Waterfall"
                 float3 L = mainLight.direction;
                 float atten = lerp(1.0, mainLight.shadowAttenuation, 0.35);
                 float half_l = dot(N, L) * 0.5 + 0.5;
-                float3 H = normalize(L + V);
+                float3 H = Final_Normalize(L + V);
                 float spec = pow(saturate(dot(N, H)), _Shininess) * _SpecStrength * (1.0 - foam);
 
                 float3 color = albedo * (SampleSH(N) + half_l * half_l * mainLight.color * atten) + spec * mainLight.color * atten;

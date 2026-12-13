@@ -133,7 +133,7 @@ Shader "Final/Foliage"
                 float trans = pow(saturate(dot(V, -H_t)), _TransPower) * _Translucency * thickness;
                 float transAtten = light.distanceAttenuation * lerp(0.25, 1.0, light.shadowAttenuation);
 
-                float3 H = normalize(L + V);
+                float3 H = Final_Normalize(L + V);
                 float spec = pow(saturate(dot(N, H)), _Shininess) * step(0.0, ndl);
 
                 float3 lit = albedo * wrap * atten
@@ -144,7 +144,7 @@ Shader "Final/Foliage"
 
             float4 frag(Varyings i, bool isFront : SV_IsFrontFace) : SV_Target
             {
-                float3 N = normalize(i.normalWS);
+                float3 N = Final_Normalize(i.normalWS);
                 N = isFront ? N : -N;
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
 
@@ -240,7 +240,7 @@ Shader "Final/Foliage"
                 float3 posWS = WindPositionWS(v);
                 float3 nWS = TransformObjectToWorldNormal(v.normalOS);
             #if _CASTING_PUNCTUAL_LIGHT_SHADOW
-                float3 lightDir = normalize(_LightPosition - posWS);
+                float3 lightDir = Final_Normalize(_LightPosition - posWS);
             #else
                 float3 lightDir = _LightDirection;
             #endif
@@ -303,7 +303,7 @@ Shader "Final/Foliage"
             half4 frag(V2F i, bool isFront : SV_IsFrontFace) : SV_Target
             {
                 LeafClip(i.uv);
-                float3 n = normalize(i.normalWS) * (isFront ? 1 : -1);
+                float3 n = Final_Normalize(i.normalWS) * (isFront ? 1 : -1);
                 return half4(n, 0);
             }
             ENDHLSL

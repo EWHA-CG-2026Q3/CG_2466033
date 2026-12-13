@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.ProBuilder;
 
-// [기말] 변환: Matrix4x4(철길 행렬 × 위치·회전 TRS × 흔들림)로 광차 배치 + 차체→바퀴 2단계 계층 회전
+// [중간] ④ 변환: Matrix4x4(철길 행렬 × 위치·회전 TRS × 흔들림)로 광차 배치 + 차체→바퀴 2단계 계층 회전
 [ExecuteAlways]
 public class Final_Train : MonoBehaviour
 {

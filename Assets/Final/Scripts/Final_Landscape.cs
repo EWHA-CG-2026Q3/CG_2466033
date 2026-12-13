@@ -96,7 +96,7 @@ public class Final_Landscape : MonoBehaviour
 
     float CliffExtent(float x)
     {
-        return 1f - S01((x - (cliffMaxX - 6f)) / 12f);
+        return 1f - S01((x - (cliffMaxX - 6f)) / 20f);
     }
 
     void BuildPolylines()
@@ -228,9 +228,11 @@ public class Final_Landscape : MonoBehaviour
         h = Mathf.Lerp(h, -0.08f, flat);
 
         float zc = CliffZ(x);
-        float ext = CliffExtent(x) * S01((x - cliffMinX + 25f) / 10f + 1f);
+        float back = S01((z - zc - 2f) / 12f);
+        float edge = x - back * Fbm(x * 0.06f + 3f, z * 0.06f + 9f) * 9f;
+        float ext = 1f - S01((edge - (cliffMaxX - 6f)) / (20f + 8f * back));
         float face = S01((z - (zc - 0.6f)) / 2.4f) * ext;
-        float plateau = cliffHeight - 0.25f + (Fbm(x * 0.08f, z * 0.08f) - 0.5f) * 0.4f + S01((z - zc - 10f) / 25f) * 4f;
+        float plateau = cliffHeight + (Fbm(x * 0.08f, z * 0.08f) - 0.5f) * 0.4f + back * Fbm(x * 0.07f + 5f, z * 0.07f) * 2.2f + S01((z - zc - 10f) / 25f) * 4f;
         if (face > 0f) h = Mathf.Lerp(h, Mathf.Max(h, plateau), face);
 
         Vector2 p = new Vector2(x, z);
@@ -248,7 +250,7 @@ public class Final_Landscape : MonoBehaviour
         float dp = Vector2.Distance(p, poolCenter);
         {
             float target = poolLevel - 1.5f * (1f - S01(dp / poolRadius)) + 0.1f + Mathf.Max(0f, dp - poolRadius) * 0.45f;
-            h = Mathf.Min(h, target);
+            h = Mathf.Min(h, target + face * 40f);
             vc.g = Mathf.Max(vc.g, 1f - S01((dp - poolRadius) / 3.5f));
             vc.b = Mathf.Max(vc.b, (1f - S01((dp - poolRadius - 1f) / 5f)) * 0.8f);
         }
@@ -259,7 +261,7 @@ public class Final_Landscape : MonoBehaviour
             float half = riverWidth * 0.5f * (1f + 0.15f * Mathf.Sin(along * 40f));
             float lvl = RiverLevel(along);
             float target = lvl - riverDepth + riverDepth * S01(d / half) + 0.08f + Mathf.Max(0f, d - half) * 0.5f;
-            h = Mathf.Min(h, target);
+            h = Mathf.Min(h, target + face * 40f);
             vc.g = Mathf.Max(vc.g, 1f - S01((d - half) / 2.2f));
             vc.r = Mathf.Max(vc.r, (1f - S01((d - half - 0.3f) / 1.2f)) * 0.6f);
         }
@@ -361,7 +363,7 @@ public class Final_Landscape : MonoBehaviour
         float dz = (CliffZ(x + 0.05f) - CliffZ(x - 0.05f)) / 0.1f;
         Vector3 outward = new Vector3(dz, 0f, -1f).normalized;
         Vector3 basePos = new Vector3(x, y, zc - 0.25f);
-        return basePos + outward * CliffPush(x, y);
+        return basePos + outward * CliffPush(x, y) * Mathf.Lerp(0.2f, 1f, CliffExtent(x));
     }
 
     bool InArch(float x, float y, float cx, float floorY, float w, float h)
@@ -375,9 +377,16 @@ public class Final_Landscape : MonoBehaviour
         return rx * rx + ry * ry <= 1f;
     }
 
+    float FallBackZ(float y)
+    {
+        float lip = CliffZ(caveX);
+        float upper = Mathf.Lerp(lip - 1.55f, lip + 0.25f, Mathf.InverseLerp(7.5f, 10.2f, y));
+        return Mathf.Lerp(lip - 2.3f, upper, Mathf.InverseLerp(5f, 7.5f, y));
+    }
+
     Mesh BuildCliff()
     {
-        int cols = Mathf.CeilToInt((cliffMaxX - cliffMinX) / cliffCell);
+        int cols = Mathf.CeilToInt((cliffMaxX + 14.5f - cliffMinX) / cliffCell);
         float y0 = -1.8f, y1 = cliffHeight + 0.2f;
         int rows = Mathf.CeilToInt((y1 - y0) / cliffCell);
         int lipRows = 4;
@@ -400,11 +409,15 @@ public class Final_Landscape : MonoBehaviour
                 else
                 {
                     Vector3 top = CliffPoint(x, y1);
+                    top.y = Mathf.Lerp(Height(x, top.z - 2f), y1, CliffExtent(x));
                     float k = (j - rows) / (float)lipRows;
                     float z = Mathf.Lerp(top.z, CliffZ(x) + 2.6f, k);
                     p = new Vector3(x, Mathf.Lerp(top.y, Height(x, z) + 0.05f, k * k), z);
-                    p.y = Mathf.Max(p.y, Height(x, z) + 0.03f);
+                    p.y = j == R ? Height(x, z) - 0.25f : Mathf.Max(p.y, Height(x, z) + 0.03f);
                 }
+                float notch = 1f - S01((Mathf.Abs(x - caveX) - streamWidth * 0.5f) / 1.1f);
+                p.y = Mathf.Min(p.y, Mathf.Lerp(p.y, StreamLevel() - 0.3f, notch));
+                if (p.y > 5f) p.z = Mathf.Max(p.z, Mathf.Lerp(p.z, FallBackZ(p.y), notch));
                 int idx = j * stride + i;
                 v[idx] = p;
                 float wetNear = 1f - S01((Mathf.Abs(x - caveX) - 2f) / 5f);
@@ -425,6 +438,10 @@ public class Final_Landscape : MonoBehaviour
         var m = new Mesh { name = "Final_Cliff", indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
         m.vertices = v; m.colors = c; m.SetTriangles(t, 0);
         m.RecalculateNormals(); m.RecalculateBounds();
+        var n = m.normals;
+        for (int k = 0; k < n.Length; k++)
+            if (n[k].sqrMagnitude < 0.5f) n[k] = new Vector3(0f, 0.7071f, -0.7071f);
+        m.normals = n;
         return m;
     }
 
@@ -571,10 +588,10 @@ public class Final_Landscape : MonoBehaviour
         float along; Vector2 dir;
 
         float zc = CliffZ(x);
-        if (z > zc + 1.2f && streamPoly.Count > 0)
+        if (z > zc + 0.7f && streamPoly.Count > 0)
         {
             float ds = ClosestFast(streamPoly, streamLens, streamTotal, p, out along, out dir);
-            if (ds < streamWidth * 0.5f + 1.2f)
+            if (ds < streamWidth * 0.5f + Mathf.Lerp(0.1f, 1.2f, S01((z - zc - 1.2f) / 1.5f)))
             {
                 level = StreamLevel();
                 flow = -dir * 1.2f;

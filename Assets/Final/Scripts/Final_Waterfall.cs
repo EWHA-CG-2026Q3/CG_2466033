@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// [기말] 곡선/곡면: 두 3차 Bézier 곡선(왼쪽·오른쪽 물줄기 가장자리) 사이를 Loft한 곡면, 제어점이 시간에 따라 흔들림
+// [기말] ⑥ 곡면 메시: 두 3차 Bézier 곡선(왼쪽·오른쪽 물줄기 가장자리) 사이를 Loft한 곡면, 제어점이 시간에 따라 흔들림
 [ExecuteAlways]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class Final_Waterfall : MonoBehaviour

@@ -50,6 +50,7 @@ public class Final_Particles : MonoBehaviour
 
         if (kind == Kind.Fireflies)
         {
+            r.maxParticleSize = 0.012f;
             main.startLifetime = new ParticleSystem.MinMaxCurve(5f, 9f);
             main.startSpeed = 0.05f;
             main.startSize = new ParticleSystem.MinMaxCurve(0.035f, 0.06f);

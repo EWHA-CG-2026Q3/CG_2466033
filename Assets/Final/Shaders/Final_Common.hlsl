@@ -4,6 +4,12 @@
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
+float3 Final_Normalize(float3 v)
+{
+    float d = dot(v, v);
+    return d > 1e-8 ? v * rsqrt(d) : float3(0.0, 1.0, 0.0);
+}
+
 float Final_Hash13(float3 p)
 {
     p = frac(p * 0.1031);
