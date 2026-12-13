@@ -11,6 +11,9 @@ public class Final_JungleProps : MonoBehaviour
         public float yaw;
         public Final_Monkey.Pose pose;
         public float size;
+        public Final_Monkey.Motion motion;
+        public float runRadius;
+        public float runPhase;
     }
 
     [System.Serializable]
@@ -52,6 +55,14 @@ public class Final_JungleProps : MonoBehaviour
                 m.pose = s.pose;
                 m.size = s.size > 0f ? s.size : 1f;
                 m.seed = i + 1;
+                m.motion = s.motion;
+                if (s.motion != Final_Monkey.Motion.None) m.excitement = 0.85f;
+                if (s.motion == Final_Monkey.Motion.Run)
+                {
+                    m.runCenter = s.position;
+                    m.runRadius = s.runRadius > 0f ? s.runRadius : 1f;
+                    m.runPhase = s.runPhase;
+                }
                 m.Build();
             }
 

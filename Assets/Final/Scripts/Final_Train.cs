@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.ProBuilder;
 
 // [기말] 변환: Matrix4x4(철길 행렬 × 위치·회전 TRS × 흔들림)로 광차 배치 + 차체→바퀴 2단계 계층 회전
 [ExecuteAlways]
@@ -14,6 +15,11 @@ public class Final_Train : MonoBehaviour
     public float wheelRadius = 0.18f;
     [Range(0, 16)] public int bunchesPerCar = 9;
     public bool riders = true;
+    public float bodyHeight = 0.6f;
+    public Transform parkedCart;
+    [Range(0, 24)] public int parkedBunches = 16;
+    public Material parkedBananaMaterial;
+    public Transform labelAnchor;
 
     public Material wheelMaterial;
     public Material frameMaterial;
@@ -56,6 +62,7 @@ public class Final_Train : MonoBehaviour
         root.SetParent(transform, false);
 
         Mesh wheelMesh = WheelMesh();
+        Mesh bodyMesh = CopyCartMesh();
         var rng = new System.Random(31);
         System.Func<float, float, float> R = (a, b) => a + (float)rng.NextDouble() * (b - a);
 
@@ -66,61 +73,24 @@ public class Final_Train : MonoBehaviour
             car.root.gameObject.hideFlags = HideFlags.DontSave;
             car.root.SetParent(root, false);
 
-            GameObject body = Instantiate(cartTemplate, car.root);
-            body.name = "CartBody";
+            var body = new GameObject("CartBody");
             body.hideFlags = HideFlags.DontSave;
-            body.transform.localPosition = Vector3.zero;
-            body.transform.localRotation = Quaternion.identity;
-            body.SetActive(true);
+            body.transform.SetParent(car.root, false);
+            body.transform.localPosition = new Vector3(0f, bodyHeight, 0f);
+            body.transform.localScale = cartTemplate.transform.localScale;
+            body.AddComponent<MeshFilter>().sharedMesh = bodyMesh;
+            body.AddComponent<MeshRenderer>().sharedMaterial = cartTemplate.GetComponent<MeshRenderer>().sharedMaterial;
 
-            Box(car.root, "FrameL", new Vector3(-0.38f, 0.3f, 0f), new Vector3(0.08f, 0.1f, 2.05f));
-            Box(car.root, "FrameR", new Vector3(0.38f, 0.3f, 0f), new Vector3(0.08f, 0.1f, 2.05f));
-            Box(car.root, "Coupler", new Vector3(0f, 0.3f, -1.2f), new Vector3(0.08f, 0.07f, 0.55f));
-
-            car.wheels = new Transform[4];
-            int w = 0;
-            foreach (float z in new[] { -0.65f, 0.65f })
-            {
-                Transform axle = new GameObject("Axle").transform;
-                axle.gameObject.hideFlags = HideFlags.DontSave;
-                axle.SetParent(car.root, false);
-                axle.localPosition = new Vector3(0f, wheelRadius, z);
-                var axleBar = Box(axle, "AxleBar", Vector3.zero, new Vector3(railway.railSpacing + 0.1f, 0.045f, 0.045f));
-                foreach (float x in new[] { -0.5f, 0.5f })
-                {
-                    var wheel = new GameObject("Wheel");
-                    wheel.hideFlags = HideFlags.DontSave;
-                    wheel.transform.SetParent(axle, false);
-                    wheel.transform.localPosition = new Vector3(x * railway.railSpacing, 0f, 0f);
-                    wheel.transform.localScale = new Vector3(x < 0 ? -1f : 1f, 1f, 1f);
-                    wheel.AddComponent<MeshFilter>().sharedMesh = wheelMesh;
-                    wheel.AddComponent<MeshRenderer>().sharedMaterial = wheelMaterial;
-                    car.wheels[w++] = wheel.transform;
-                }
-                axleBar.name = "AxleBar";
-            }
-
-            if (bananaMaterial != null)
-            {
-                for (int b = 0; b < bunchesPerCar; b++)
-                {
-                    var g = new GameObject("Bananas");
-                    g.hideFlags = HideFlags.DontSave;
-                    g.transform.SetParent(car.root, false);
-                    float layer = b < bunchesPerCar * 0.55f ? 0f : 1f;
-                    g.transform.localPosition = new Vector3(R(-0.26f, 0.26f), 0.8f + layer * 0.22f + R(0f, 0.06f), R(-0.62f, 0.62f));
-                    g.transform.localRotation = Quaternion.Euler(R(70f, 110f), R(0f, 360f), R(-20f, 20f));
-                    g.AddComponent<MeshFilter>().sharedMesh = Final_BananaBunch.Get(i * 17 + b % 6);
-                    g.AddComponent<MeshRenderer>().sharedMaterial = bananaMaterial;
-                }
-            }
+            car.wheels = Undercarriage(car.root, wheelMesh);
+            Box(car.root, "Coupler", new Vector3(0f, 0.34f, -1.25f), new Vector3(0.08f, 0.07f, 0.55f), frameMaterial);
+            LoadBananas(car.root, rng, bunchesPerCar, i * 17, bananaMaterial);
 
             if (riders && furMaterial != null && i > 0)
             {
                 var m = new GameObject("Rider");
                 m.hideFlags = HideFlags.DontSave;
                 m.transform.SetParent(car.root, false);
-                m.transform.localPosition = new Vector3(R(-0.15f, 0.15f), 1.05f, R(-0.5f, 0.3f));
+                m.transform.localPosition = new Vector3(R(-0.15f, 0.15f), 1.1f, R(-0.5f, 0.3f));
                 m.transform.localRotation = Quaternion.Euler(0f, (i % 2 == 0 ? 70f : -70f) + R(-20f, 20f), 0f);
                 var mk = m.AddComponent<Final_Monkey>();
                 mk.furMaterial = furMaterial;
@@ -134,11 +104,104 @@ public class Final_Train : MonoBehaviour
             cars.Add(car);
         }
 
+        BuildParked(wheelMesh);
+
         distance = editDistance;
         Place(distance, 0f);
     }
 
-    GameObject Box(Transform parent, string name, Vector3 pos, Vector3 size)
+    // [기말] ProBuilder 메시: 직접 만든 광차 하나(세워 둔 것)의 모양을 열차 칸이 빌려 씀
+    Mesh CopyCartMesh()
+    {
+        var pb = cartTemplate.GetComponent<ProBuilderMesh>();
+        var mf = cartTemplate.GetComponent<MeshFilter>();
+        if (pb != null && (mf.sharedMesh == null || mf.sharedMesh.vertexCount == 0)) { pb.ToMesh(); pb.Refresh(); }
+        Mesh m = Instantiate(mf.sharedMesh);
+        m.name = "CartBodyCopy";
+        m.hideFlags = HideFlags.DontSave;
+        return m;
+    }
+
+    Transform[] Undercarriage(Transform parent, Mesh wheelMesh)
+    {
+        Box(parent, "FrameL", new Vector3(-0.38f, 0.35f, 0f), new Vector3(0.08f, 0.1f, 2.1f), frameMaterial);
+        Box(parent, "FrameR", new Vector3(0.38f, 0.35f, 0f), new Vector3(0.08f, 0.1f, 2.1f), frameMaterial);
+        var wheels = new Transform[4];
+        int w = 0;
+        foreach (float z in new[] { -0.65f, 0.65f })
+        {
+            Transform axle = new GameObject("Axle").transform;
+            axle.gameObject.hideFlags = HideFlags.DontSave;
+            axle.SetParent(parent, false);
+            axle.localPosition = new Vector3(0f, wheelRadius, z);
+            Box(axle, "AxleBar", Vector3.zero, new Vector3(railway.railSpacing + 0.1f, 0.045f, 0.045f), frameMaterial);
+            foreach (float x in new[] { -0.5f, 0.5f })
+            {
+                var wheel = new GameObject("Wheel");
+                wheel.hideFlags = HideFlags.DontSave;
+                wheel.transform.SetParent(axle, false);
+                wheel.transform.localPosition = new Vector3(x * railway.railSpacing, 0f, 0f);
+                wheel.transform.localScale = new Vector3(x < 0 ? -1f : 1f, 1f, 1f);
+                wheel.AddComponent<MeshFilter>().sharedMesh = wheelMesh;
+                wheel.AddComponent<MeshRenderer>().sharedMaterial = wheelMaterial;
+                wheels[w++] = wheel.transform;
+            }
+        }
+        return wheels;
+    }
+
+    void LoadBananas(Transform parent, System.Random rng, int count, int meshSeed, Material material)
+    {
+        if (material == null) return;
+        System.Func<float, float, float> R = (a, b) => a + (float)rng.NextDouble() * (b - a);
+        for (int b = 0; b < count; b++)
+        {
+            var g = new GameObject("Bananas");
+            g.hideFlags = HideFlags.DontSave;
+            g.transform.SetParent(parent, false);
+            float heap = b / (float)Mathf.Max(1, count);
+            float spread = 1f - heap * 0.45f;
+            g.transform.localPosition = new Vector3(R(-0.28f, 0.28f) * spread, 0.85f + heap * 0.02f * count + R(0f, 0.06f), R(-0.66f, 0.66f) * spread);
+            g.transform.localRotation = Quaternion.Euler(R(70f, 110f), R(0f, 360f), R(-20f, 20f));
+            g.AddComponent<MeshFilter>().sharedMesh = Final_BananaBunch.Get(meshSeed + b % 6);
+            g.AddComponent<MeshRenderer>().sharedMaterial = material;
+        }
+    }
+
+    void BuildParked(Mesh wheelMesh)
+    {
+        if (parkedCart == null) return;
+        Transform old = parkedCart.Find("GeneratedParked");
+        while (old != null)
+        {
+            old.gameObject.SetActive(false);
+            old.SetParent(null, false);
+            if (Application.isPlaying) Destroy(old.gameObject); else DestroyImmediate(old.gameObject);
+            old = parkedCart.Find("GeneratedParked");
+        }
+        Transform root = new GameObject("GeneratedParked").transform;
+        root.gameObject.hideFlags = HideFlags.DontSave;
+        root.SetParent(parkedCart, false);
+
+        Undercarriage(root, wheelMesh);
+        LoadBananas(root, new System.Random(77), parkedBunches, 300, parkedBananaMaterial != null ? parkedBananaMaterial : bananaMaterial);
+
+        float half = railway.railSpacing * 0.5f;
+        Box(root, "SidingRailL", new Vector3(-half, -0.05f, 0f), new Vector3(0.06f, 0.1f, 3.1f), railway.railMaterial);
+        Box(root, "SidingRailR", new Vector3(half, -0.05f, 0f), new Vector3(0.06f, 0.1f, 3.1f), railway.railMaterial);
+        for (int i = 0; i < 5; i++)
+        {
+            var sl = Box(root, "SidingSleeper", new Vector3(0f, -0.15f, -1.4f + i * 0.7f), new Vector3(1.6f, 0.12f, 0.22f), railway.sleeperMaterial);
+            sl.transform.localRotation = Quaternion.Euler(0f, Mathf.Sin(i * 2.7f) * 4f, 0f);
+        }
+        foreach (float x in new[] { -half, half })
+        {
+            var chock = Box(root, "Chock", new Vector3(x, 0.05f, -0.9f), new Vector3(0.14f, 0.1f, 0.16f), railway.sleeperMaterial);
+            chock.transform.localRotation = Quaternion.Euler(-18f, 0f, 0f);
+        }
+    }
+
+    GameObject Box(Transform parent, string name, Vector3 pos, Vector3 size, Material material)
     {
         var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
         g.name = name;
@@ -147,7 +210,7 @@ public class Final_Train : MonoBehaviour
         g.transform.SetParent(parent, false);
         g.transform.localPosition = pos;
         g.transform.localScale = size;
-        g.GetComponent<MeshRenderer>().sharedMaterial = frameMaterial;
+        g.GetComponent<MeshRenderer>().sharedMaterial = material;
         return g;
     }
 
@@ -237,6 +300,7 @@ public class Final_Train : MonoBehaviour
 
             float spin = s / wheelRadius * Mathf.Rad2Deg;
             foreach (var w in c.wheels) w.localRotation = Quaternion.Euler(spin, 0f, 0f);
+            if (i == 0 && labelAnchor != null) labelAnchor.position = c.root.position;
         }
     }
 

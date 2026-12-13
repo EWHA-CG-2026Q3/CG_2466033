@@ -135,9 +135,11 @@ Shader "Final/Water"
                 float3 scatter = waterCol * (ambient + mainLight.color * hl * lerp(0.35, 1.0, shadow));
                 float3 under = lerp(scatter, sceneCol, trans);
 
-                float NdotV = saturate(dot(N, V));
+                float3 Nf = normalize(lerp(N, float3(0, 1, 0), 0.65));
+                float NdotV = saturate(dot(Nf, V));
                 float F = _F0 + (1.0 - _F0) * pow(1.0 - NdotV, 5.0);
-                float3 R = reflect(-V, N);
+                float3 R = reflect(-V, normalize(lerp(N, float3(0, 1, 0), 0.95)));
+                R.y = abs(R.y);
                 float3 refl = GlossyEnvironmentReflection(R, i.positionWS, 1.0 - _Smoothness, 1.0, screenUV) * _ReflectionStrength;
 
                 float3 H = normalize(L + V);

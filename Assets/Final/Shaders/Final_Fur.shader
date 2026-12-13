@@ -1,4 +1,4 @@
-// [기말] 조명 셰이더: Wrap + Kajiya-Kay + 털 림
+// [기말] 조명 셰이더: Wrap(Half-Lambert 변형) + Blinn-Phong 2겹 + 역광 림
 Shader "Final/Fur"
 {
     Properties
@@ -15,7 +15,6 @@ Shader "Final/Fur"
         _Spec1Exp ("Primary Exponent", Range(4, 256)) = 80
         _Spec2 ("Secondary Highlight", Range(0, 1)) = 0.2
         _Spec2Exp ("Secondary Exponent", Range(4, 256)) = 20
-        _Shift ("Highlight Shift", Range(-1, 1)) = 0.15
         _RimColor ("Fur Rim Color", Color) = (1, 0.95, 0.85, 1)
         _RimPower ("Fur Rim Power", Range(0.5, 8)) = 2.5
         _RimStrength ("Fur Rim Strength", Range(0, 2)) = 0.6
@@ -32,7 +31,7 @@ Shader "Final/Fur"
 
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor, _TipColor, _SkinColor, _ScatterColor, _ShadowTint, _RimColor, _StrandScale;
-            float _Wrap, _StrandStrength, _Spec1, _Spec1Exp, _Spec2, _Spec2Exp, _Shift;
+            float _Wrap, _StrandStrength, _Spec1, _Spec1Exp, _Spec2, _Spec2Exp;
             float _RimPower, _RimStrength, _SkinGloss;
         CBUFFER_END
 
@@ -69,7 +68,6 @@ Shader "Final/Fur"
                 float4 positionCS : SV_POSITION;
                 float3 positionWS : TEXCOORD0;
                 float3 normalWS   : TEXCOORD1;
-                float3 strandWS   : TEXCOORD2;
                 float2 uv         : TEXCOORD3;
                 float4 color      : TEXCOORD4;
                 float  fogFactor  : TEXCOORD5;
@@ -82,22 +80,13 @@ Shader "Final/Fur"
                 o.positionWS = TransformObjectToWorld(v.positionOS);
                 o.positionCS = TransformWorldToHClip(o.positionWS);
                 o.normalWS = TransformObjectToWorldNormal(v.normalOS);
-                float3 t = TransformObjectToWorldDir(v.tangentOS.xyz);
-                o.strandWS = cross(o.normalWS, t) * v.tangentOS.w;
                 o.uv = v.uv;
                 o.color = v.color;
                 o.fogFactor = ComputeFogFactor(o.positionCS.z);
                 return o;
             }
 
-            float StrandSpec(float3 T, float3 H, float e)
-            {
-                float th = dot(T, H);
-                float s = sqrt(saturate(1.0 - th * th));
-                return pow(s, e);
-            }
-
-            float3 ShadeFur(Light light, float3 N, float3 V, float3 T, float3 albedo, float fur, float strand)
+            float3 ShadeFur(Light light, float3 N, float3 V, float3 albedo, float fur, float strand)
             {
                 float3 L = light.direction;
                 float atten = light.distanceAttenuation * light.shadowAttenuation;
@@ -111,10 +100,8 @@ Shader "Final/Fur"
                 float3 spec;
                 if (fur > 0.5)
                 {
-                    float3 T1 = normalize(T + N * (_Shift + strand * 0.3));
-                    float3 T2 = normalize(T + N * (_Shift - 0.35 + strand * 0.3));
-                    spec = _Spec1 * StrandSpec(T1, H, _Spec1Exp) * float3(1, 1, 1)
-                         + _Spec2 * StrandSpec(T2, H, _Spec2Exp) * albedo * strand;
+                    float nh = saturate(dot(N, H));
+                    spec = _Spec1 * pow(nh, _Spec1Exp) + _Spec2 * pow(nh, _Spec2Exp) * albedo * strand;
                     spec *= saturate(ndl + 0.2);
                 }
                 else
@@ -133,7 +120,6 @@ Shader "Final/Fur"
             {
                 float3 N = normalize(i.normalWS);
                 float3 V = GetWorldSpaceNormalizeViewDir(i.positionWS);
-                float3 T = normalize(i.strandWS + 1e-5);
                 float fur = i.color.a;
 
                 float strand = Final_ValueNoise(float3(i.uv.x * _StrandScale.x, i.uv.y * _StrandScale.y * 0.1, 3.7));
@@ -153,7 +139,7 @@ Shader "Final/Fur"
                 float shadowSide = 1.0 - saturate(dot(N, mainLight.direction) * 0.5 + 0.5) * mainLight.shadowAttenuation;
                 float3 ambient = SampleSH(N) * lerp(float3(1, 1, 1), _ShadowTint.rgb, shadowSide) * indirectAO;
                 ambient *= lerp(1.0, 0.93 + 0.07 * strand, fur);
-                float3 color = albedo * ambient + ShadeFur(mainLight, N, V, T, albedo, fur, strand);
+                float3 color = albedo * ambient + ShadeFur(mainLight, N, V, albedo, fur, strand);
 
                 float rimAmb = pow(1.0 - saturate(dot(N, V)), _RimPower + 1.0);
                 color += SampleSH(float3(0, 1, 0)) * rimAmb * 0.35 * fur * albedo;
@@ -164,12 +150,12 @@ Shader "Final/Fur"
                 for (uint li = 0; li < min(URP_FP_DIRECTIONAL_LIGHTS_COUNT, MAX_VISIBLE_LIGHTS); li++)
                 {
                     Light l = GetAdditionalLight(li, i.positionWS, half4(1, 1, 1, 1));
-                    color += ShadeFur(l, N, V, T, albedo, fur, strand);
+                    color += ShadeFur(l, N, V, albedo, fur, strand);
                 }
             #endif
                 LIGHT_LOOP_BEGIN(lightCount)
                     Light l = GetAdditionalLight(lightIndex, i.positionWS, half4(1, 1, 1, 1));
-                    color += ShadeFur(l, N, V, T, albedo, fur, strand);
+                    color += ShadeFur(l, N, V, albedo, fur, strand);
                 LIGHT_LOOP_END
             #endif
 

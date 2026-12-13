@@ -30,16 +30,16 @@ Material:
     m_Ints: []
     m_Floats:
     - _Absorption: 1.4
-    - _F0: 0.03
+    - _F0: 0.3
     - _FlowSpeed: 0.35
     - _FoamTiling: 1.6
-    - _NormalStrength: 0.6
+    - _NormalStrength: 0.3
     - _NormalTiling: 3
-    - _ReflectionStrength: 1
+    - _ReflectionStrength: 1.2
     - _Refraction: 0.04
     - _Shininess: 700
     - _ShoreFoamDepth: 0.25
-    - _Smoothness: 0.92
+    - _Smoothness: 0.99
     m_Colors:
     - _DeepColor: {r: 0.03, g: 0.15999997, b: 0.15999997, a: 1}
     - _FoamColor: {r: 0.9, g: 0.95, b: 0.95, a: 1}

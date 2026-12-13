@@ -303,10 +303,10 @@ public class Final_Landscape : MonoBehaviour
         return go;
     }
 
-    bool InsideBore(float x, float z, float low)
+    bool InsideBore(float x, float z, float low, float high)
     {
         float zc = CliffZ(x);
-        if (Mathf.Abs(x - caveX) < caveWidth * 0.5f + 0.6f && z > zc - 0.9f && z < zc + caveDepth + 1f && low < caveFloorY + caveHeight + 0.3f) return true;
+        if (high > caveFloorY - 0.02f && Mathf.Abs(x - caveX) < caveWidth * 0.5f + 0.6f && z > zc - 0.9f && z < zc + caveDepth + 1f && low < caveFloorY + caveHeight + 0.3f) return true;
         if (Mathf.Abs(x - tunnelX) < tunnelWidth * 0.5f + 0.6f && z > zc - 0.9f && z < zc + tunnelDepth + 1f && low < tunnelHeight + 0.3f) return true;
         return false;
     }
@@ -334,7 +334,8 @@ public class Final_Landscape : MonoBehaviour
                 int a = j * row + i, b = a + row;
                 Vector3 c = (v[a] + v[b + 1]) * 0.5f;
                 float low = Mathf.Min(Mathf.Min(v[a].y, v[a + 1].y), Mathf.Min(v[b].y, v[b + 1].y));
-                if (InsideBore(c.x, c.z, low)) continue;
+                float high = Mathf.Max(Mathf.Max(v[a].y, v[a + 1].y), Mathf.Max(v[b].y, v[b + 1].y));
+                if (InsideBore(c.x, c.z, low, high)) continue;
                 t.Add(a); t.Add(b); t.Add(a + 1);
                 t.Add(a + 1); t.Add(b); t.Add(b + 1);
             }
@@ -463,6 +464,22 @@ public class Final_Landscape : MonoBehaviour
                 t.Add(a); t.Add(b); t.Add(a + 1);
                 t.Add(a + 1); t.Add(b); t.Add(b + 1);
             }
+        if (cave)
+        {
+            int sill = v.Count;
+            for (int k = 0; k <= 8; k++)
+            {
+                float x = cx + Mathf.Lerp(-0.5f, 0.5f, k / 8f) * (w + 1.2f);
+                v.Add(new Vector3(x, floorY + 0.01f, startZ + 0.05f)); c.Add(new Color(0.1f, 0.8f, 0.6f, 1f));
+                v.Add(new Vector3(x, floorY - 1.6f, startZ - 0.25f)); c.Add(new Color(0.1f, 0.8f, 0.8f, 1f));
+            }
+            for (int k = 0; k < 8; k++)
+            {
+                int a = sill + k * 2;
+                t.Add(a); t.Add(a + 2); t.Add(a + 1);
+                t.Add(a + 1); t.Add(a + 2); t.Add(a + 3);
+            }
+        }
         int center = v.Count;
         float endZ = startZ + depth;
         v.Add(new Vector3(cx + (cave ? Mathf.Sin(2.2f) * 0.8f : 0f), floorY + h * 0.3f, endZ + 0.3f));

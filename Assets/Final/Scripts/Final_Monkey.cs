@@ -6,6 +6,7 @@ using UnityEngine;
 public class Final_Monkey : MonoBehaviour
 {
     public enum Pose { Sit, Crouch, Stand, Ride }
+    public enum Motion { None, Hop, Run }
 
     public Pose pose = Pose.Sit;
     public float size = 1f;
@@ -13,6 +14,11 @@ public class Final_Monkey : MonoBehaviour
     public bool animate = true;
     public int seed = 1;
     [Range(0f, 1f)] public float excitement = 0.5f;
+    public Motion motion = Motion.None;
+    public Vector3 runCenter;
+    public float runRadius = 1f;
+    public float runSpeed = 2f;
+    public float runPhase;
 
     Transform hips, spine, chest, neck, head;
     Transform[] shoulder = new Transform[2], elbow = new Transform[2], wrist = new Transform[2];
@@ -20,12 +26,14 @@ public class Final_Monkey : MonoBehaviour
     Vector3[] baseRot;
     Transform[] joints;
     float hipsY;
+    Transform rootT;
+    float runAngle, gait;
 
     static readonly Color Fur = new Color(1f, 1f, 1f, 1f);
     static readonly Color Skin = new Color(0.11f, 0.08f, 0.055f, 0f);
     static readonly Color Mask = new Color(0.075f, 0.058f, 0.04f, 0f);
-    static readonly Color Cream = new Color(0.8f, 0.72f, 0.58f, 0f);
     static readonly Color EyeWhite = new Color(0.86f, 0.85f, 0.8f, 0f);
+    static readonly Color Cream = new Color(0.8f, 0.72f, 0.58f, 0f);
     static readonly Color Pupil = new Color(0.008f, 0.007f, 0.006f, 0f);
     static readonly Color MouthRed = new Color(0.3f, 0.04f, 0.035f, 0f);
     static readonly Color Tongue = new Color(0.7f, 0.2f, 0.2f, 0f);
@@ -34,7 +42,9 @@ public class Final_Monkey : MonoBehaviour
     Vector2[] face2D;
     Color[] faceCols;
     int faceFront;
-    float shownOpen = -1f;
+    int shownLevel = -1;
+    const int OpenLevels = 24;
+    static Color[][] paintCache;
 
     void OnEnable() { Build(); }
 
@@ -59,6 +69,9 @@ public class Final_Monkey : MonoBehaviour
         root.gameObject.hideFlags = HideFlags.DontSave;
         root.SetParent(transform, false);
         root.localScale = Vector3.one * size;
+        rootT = root;
+        runAngle = 0f; gait = seed * 0.9f;
+        if (motion == Motion.Run) PlaceOnCircle();
 
         hips = Joint("Hips", root, new Vector3(0f, 0.6f, 0f));
         Part(hips, "Pelvis", Ellipsoid(new Vector3(0f, 0.01f, -0.01f), new Vector3(0.17f, 0.14f, 0.15f), Fur));
@@ -134,8 +147,7 @@ public class Final_Monkey : MonoBehaviour
             float z = FaceZ(e.x, e.y - FaceCY);
             parts.Add(Ellipsoid(new Vector3(e.x, e.y, z + 0.001f), new Vector3(0.026f, 0.026f, 0.007f), Mask));
             parts.Add(Ellipsoid(new Vector3(e.x, e.y, z + 0.002f), new Vector3(0.021f, 0.021f, 0.011f), EyeWhite));
-            parts.Add(Ellipsoid(new Vector3(e.x - x * 0.003f, e.y - 0.001f, z + 0.0105f), new Vector3(0.0105f, 0.0115f, 0.004f), Pupil));
-            parts.Add(Ellipsoid(new Vector3(e.x - x * 0.0f + 0.004f, e.y + 0.004f, z + 0.0142f), new Vector3(0.0032f, 0.0032f, 0.0012f), EyeWhite * 1.15f));
+            parts.Add(Ellipsoid(new Vector3(e.x - x * 0.002f, e.y - 0.001f, z + 0.0115f), new Vector3(0.0062f, 0.0068f, 0.003f), Pupil));
         }
         Part(h, "HeadMesh", Combine(parts, "MonkeyHead"));
         faceMesh = FaceMesh();
@@ -218,13 +230,19 @@ public class Final_Monkey : MonoBehaviour
         var m = new Mesh { name = "MonkeyFace", hideFlags = HideFlags.DontSave };
         m.SetVertices(v); m.SetUVs(0, uv); m.SetTriangles(t, 0);
         m.RecalculateNormals(); m.RecalculateTangents(); m.RecalculateBounds();
-        shownOpen = -1f;
+        shownLevel = -1;
         PaintFace(m, MouthOpen(0f));
         return m;
     }
 
     float MouthOpen(float time)
     {
+        if (motion != Motion.None)
+        {
+            float c = time * (0.75f + excitement * 0.3f) + seed * 0.31f;
+            c -= Mathf.Floor(c);
+            return c < 0.5f ? 0.3f + 0.7f * Mathf.Abs(Mathf.Sin(Mathf.PI * c * 6f)) : 0.25f;
+        }
         float baseOpen = Mathf.Lerp(0.15f, 0.85f, excitement);
         if (!Application.isPlaying || !animate) return baseOpen;
         float t = time * (1.1f + excitement) + seed * 2.3f;
@@ -265,11 +283,28 @@ public class Final_Monkey : MonoBehaviour
     void PaintFace(Mesh m, float open)
     {
         if (m == null || face2D == null) return;
-        if (Mathf.Abs(open - shownOpen) < 0.01f) return;
-        shownOpen = open;
-        for (int i = 0; i < face2D.Length; i++)
-            faceCols[i] = i < faceFront ? FacePaint(face2D[i], open) : Fur;
-        m.colors = faceCols;
+        int level = Mathf.RoundToInt(Mathf.Clamp01(open) * (OpenLevels - 1));
+        if (level == shownLevel) return;
+        shownLevel = level;
+        if (paintCache == null || paintCache[0] != null && paintCache[0].Length != face2D.Length) paintCache = new Color[OpenLevels][];
+        if (paintCache[level] == null)
+        {
+            var c = new Color[face2D.Length];
+            float o = level / (float)(OpenLevels - 1);
+            for (int i = 0; i < c.Length; i++) c[i] = i < faceFront ? FacePaint(face2D[i], o) : Fur;
+            paintCache[level] = c;
+        }
+        m.colors = paintCache[level];
+    }
+
+    void PlaceOnCircle()
+    {
+        float a = runPhase + runAngle;
+        Vector3 pos = runCenter + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * runRadius;
+        RaycastHit hit;
+        if (Physics.Raycast(pos + Vector3.up * 3f, Vector3.down, out hit, 8f)) pos.y = hit.point.y;
+        transform.position = pos;
+        transform.rotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)), Vector3.up);
     }
 
     Mesh Torso()
@@ -406,7 +441,8 @@ public class Final_Monkey : MonoBehaviour
     PoseData GetPose()
     {
         var p = new PoseData();
-        switch (pose)
+        Pose basePose = motion == Motion.Hop ? Pose.Stand : motion == Motion.Run ? Pose.Crouch : pose;
+        switch (basePose)
         {
             case Pose.Sit:
             case Pose.Ride:
@@ -450,6 +486,40 @@ public class Final_Monkey : MonoBehaviour
         float look = Mathf.Sin(t * 0.45f) * 28f + Mathf.Sin(t * 1.3f) * 6f;
         float nod = Mathf.Sin(t * 0.9f) * 5f;
 
+        Vector3 tL = Vector3.zero, tR = Vector3.zero, kL = Vector3.zero, kR = Vector3.zero;
+        float lift = 0f;
+        if (motion == Motion.Hop)
+        {
+            float c = time * (1.5f + excitement * 0.6f) + seed * 0.37f;
+            c -= Mathf.Floor(c);
+            float a = c / 0.6f;
+            float air = c < 0.6f ? Mathf.Sin(Mathf.PI * a) : 0f;
+            float squat = c >= 0.6f ? Mathf.Sin(Mathf.PI * (c - 0.6f) / 0.4f) : 0f;
+            lift = c < 0.6f ? 4f * a * (1f - a) * 0.3f : 0f;
+            p.hipsY -= squat * 0.1f;
+            p.spine.x += squat * 12f - air * 12f;
+            p.neck.x -= air * 10f;
+            tL.x = tR.x = -squat * 32f - air * 20f;
+            kL.x = kR.x = squat * 55f + air * 30f;
+            p.ankleL.x -= squat * 22f;
+            float flail = Mathf.Sin(time * 14f + seed);
+            p.shoulderL += new Vector3(-125f * air - 25f * squat + flail * 18f * air, 0f, 20f * air);
+            p.shoulderR += new Vector3(-125f * air - 25f * squat - flail * 18f * air, 0f, 20f * air);
+            p.elbowL.x -= 35f * air; p.elbowR.x -= 35f * air;
+        }
+        else if (motion == Motion.Run)
+        {
+            float sn = Mathf.Sin(gait), sr = Mathf.Sin(gait + 0.5f);
+            p.hipsY += Mathf.Abs(Mathf.Cos(gait)) * 0.05f;
+            p.spine.x += Mathf.Sin(gait * 2f) * 5f;
+            p.neck.x -= 6f;
+            p.shoulderL.x += 12f - sn * 28f; p.shoulderR.x += 12f - sr * 28f;
+            p.elbowL.x -= Mathf.Max(0f, -sn) * 35f; p.elbowR.x -= Mathf.Max(0f, -sr) * 35f;
+            tL.x = Mathf.Sin(gait + 0.2f) * 32f; tR.x = Mathf.Sin(gait + 0.6f) * 32f;
+            kL.x = Mathf.Max(0f, -Mathf.Sin(gait + 0.2f)) * 40f; kR.x = Mathf.Max(0f, -Mathf.Sin(gait + 0.6f)) * 40f;
+        }
+        if (rootT != null) rootT.localPosition = new Vector3(0f, lift, 0f);
+
         hips.localPosition = new Vector3(0f, p.hipsY + breathe * 0.004f, 0f);
         hips.localRotation = Quaternion.Euler(p.hips);
         spine.localRotation = Quaternion.Euler(p.spine + new Vector3(breathe * 1.5f, 0f, 0f));
@@ -472,7 +542,7 @@ public class Final_Monkey : MonoBehaviour
             sR += new Vector3(Mathf.Sin(t * 1.4f + 2.5f) * 18f, 0f, 0f);
             eL += new Vector3(Mathf.Max(0f, Mathf.Sin(t * 1.4f)) * -30f, 0f, 0f);
         }
-        else
+        else if (motion == Motion.None)
         {
             sL += new Vector3(Mathf.Sin(t * 0.8f) * 4f, 0f, 0f);
             sR += new Vector3(Mathf.Sin(t * 0.8f + 1f) * 4f, 0f, 0f);
@@ -484,10 +554,10 @@ public class Final_Monkey : MonoBehaviour
         elbow[1].localRotation = Quaternion.Euler(Mirror(eR));
         wrist[0].localRotation = Quaternion.Euler(p.wristL);
         wrist[1].localRotation = Quaternion.Euler(Mirror(p.wristR));
-        thigh[0].localRotation = Quaternion.Euler(p.thighL);
-        thigh[1].localRotation = Quaternion.Euler(Mirror(p.thighL));
-        knee[0].localRotation = Quaternion.Euler(p.kneeL);
-        knee[1].localRotation = Quaternion.Euler(Mirror(p.kneeL));
+        thigh[0].localRotation = Quaternion.Euler(p.thighL + tL);
+        thigh[1].localRotation = Quaternion.Euler(Mirror(p.thighL + tR));
+        knee[0].localRotation = Quaternion.Euler(p.kneeL + kL);
+        knee[1].localRotation = Quaternion.Euler(Mirror(p.kneeL + kR));
         ankle[0].localRotation = Quaternion.Euler(p.ankleL);
         ankle[1].localRotation = Quaternion.Euler(Mirror(p.ankleL));
     }
@@ -496,6 +566,12 @@ public class Final_Monkey : MonoBehaviour
     {
         if (!animate || hips == null) return;
         if (!Application.isPlaying) return;
+        if (motion == Motion.Run)
+        {
+            runAngle += runSpeed / Mathf.Max(0.3f, runRadius) * Time.deltaTime;
+            gait += Time.deltaTime * Mathf.PI * 2f * runSpeed / 0.9f;
+            PlaceOnCircle();
+        }
         ApplyPose(Time.time);
         PaintFace(faceMesh, MouthOpen(Time.time));
     }
